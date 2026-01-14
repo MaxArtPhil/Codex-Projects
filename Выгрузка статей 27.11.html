@@ -6,21 +6,23 @@
     <title>Извлечение статей</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fragment+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         /* --- Global Styles & Resets --- */
         :root {
-            --primary-color: #000000;
-            --success-color: #1a1a1a;
-            --error-color: #000000;
-            --warning-color: #4a4a4a;
-            --bg-color: #ffffff;
-            --text-color: #1C1C1E;
-            --border-color: #E5E5E5;
-            --hover-bg: #F2F2F7;
-            --selected-bg: #E5E5EA;
-            --surface: #FFFFFF;
-            --surface-secondary: #F2F2F7;
+            --primary-color: #0b0b0b;
+            --success-color: #0f0f10;
+            --error-color: #0b0b0b;
+            --warning-color: #f3f4f6;
+            --bg-color: #f4f5f7;
+            --text-color: #111827;
+            --muted-text: #6b7280;
+            --border-color: #e5e7eb;
+            --hover-bg: #f0f1f3;
+            --selected-bg: #e8eaee;
+            --surface: #ffffff;
+            --surface-secondary: #f7f7f8;
+            --shadow-soft: 0 10px 30px rgba(15, 23, 42, 0.08);
         }
 
         * {
@@ -30,8 +32,8 @@
         }
 
         body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background: #FAFAFA;
+            font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-color);
             min-height: 100vh;
             padding: 0;
             color: var(--text-color);
@@ -41,33 +43,57 @@
         }
 
         .container {
-            max-width: 100%;
-            margin: 0;
+            max-width: 1280px;
+            margin: 0 auto;
             min-height: 100vh;
             display: flex;
             flex-direction: column;
+            padding: 0 24px;
         }
 
         /* --- Layout & Components --- */
         .header {
-            background: var(--surface);
-            padding: 16px 24px;
-            border-bottom: 1px solid var(--border-color);
+            background: rgba(255, 255, 255, 0.96);
+            padding: 18px 0;
+            border-bottom: 1px solid rgba(229, 231, 235, 0.9);
             display: flex;
             align-items: center;
             justify-content: space-between;
             position: sticky;
             top: 0;
             z-index: 100;
-            backdrop-filter: blur(10px);
-            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(12px);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-mark {
+            width: 36px;
+            height: 36px;
+            border-radius: 12px;
+            background: #0b0b0b;
+            display: grid;
+            place-items: center;
+            color: white;
+            font-weight: 700;
+            font-size: 14px;
+            box-shadow: var(--shadow-soft);
         }
 
         .title {
-            font-size: 16px;
+            font-size: 18px;
             font-weight: 600;
-            font-family: 'Manrope', sans-serif;
             letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            font-size: 12px;
+            color: var(--muted-text);
+            letter-spacing: 0.02em;
         }
 
         .header-actions {
@@ -77,35 +103,64 @@
 
         .main-content {
             flex: 1;
-            padding: 0;
+            padding: 24px 0 40px;
             max-width: 100%;
             margin: 0;
             width: 100%;
             display: flex;
             flex-direction: column;
-            gap: 1px;
-            background: var(--border-color);
-            overflow: hidden;
+            gap: 24px;
         }
 
         .main-grid {
             display: grid;
-            grid-template-columns: 1fr 400px 500px;
-            gap: 1px;
-            background: var(--border-color);
+            grid-template-columns: minmax(320px, var(--left-width, 520px)) 10px minmax(280px, var(--middle-width, 380px)) 10px minmax(320px, var(--right-width, 480px));
+            gap: 0;
             flex: 1;
         }
 
         .main-grid.no-preview {
-            grid-template-columns: 1fr 400px;
+            grid-template-columns: minmax(320px, var(--left-width, 520px)) 10px minmax(280px, var(--middle-width, 380px));
+        }
+
+        .panel-resizer {
+            width: 10px;
+            cursor: col-resize;
+            position: relative;
+            z-index: 5;
+        }
+
+        .panel-resizer::before {
+            content: '';
+            position: absolute;
+            top: 20px;
+            bottom: 20px;
+            left: 50%;
+            width: 2px;
+            transform: translateX(-50%);
+            background: transparent;
+            border-radius: 999px;
+            transition: background 0.15s ease;
+        }
+
+        .panel-resizer:hover::before,
+        .panel-resizer.active::before {
+            background: rgba(17, 24, 39, 0.2);
+        }
+
+        .main-grid.no-preview .panel-resizer--right {
+            display: none;
         }
 
         @media (max-width: 1450px) {
             .main-grid {
-                grid-template-columns: 1fr 380px;
+                grid-template-columns: minmax(320px, var(--left-width, 1fr)) 10px minmax(280px, var(--middle-width, 380px));
             }
             .preview-panel {
                 display: none !important;
+            }
+            .panel-resizer--right {
+                display: none;
             }
         }
 
@@ -113,16 +168,21 @@
             .main-grid {
                 grid-template-columns: 1fr;
             }
+            .panel-resizer {
+                display: none;
+            }
         }
 
         .card {
             background: var(--surface);
             padding: 20px;
-            border: none;
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
             height: 100%;
             display: flex;
             flex-direction: column;
             overflow: hidden;
+            box-shadow: var(--shadow-soft);
         }
 
         .card-header-flex {
@@ -133,27 +193,26 @@
         }
 
         .card-title {
-            font-size: 14px;
+            font-size: 15px;
             font-weight: 600;
-            font-family: 'Manrope', sans-serif;
             letter-spacing: -0.01em;
             color: var(--text-color);
         }
 
         .panel-label {
-            font-size: 11px;
+            font-size: 10px;
             font-weight: 600;
-            color: #8E8E93;
+            color: var(--muted-text);
             text-transform: uppercase;
-            letter-spacing: 0.5px;
+            letter-spacing: 0.16em;
             margin-bottom: 12px;
-            font-family: 'Inter', sans-serif;
+            font-family: 'Fragment Mono', monospace;
         }
 
         /* --- Upload Zone --- */
         .upload-zone {
-            border: 2px dashed var(--border-color);
-            border-radius: 12px;
+            border: 1.5px dashed var(--border-color);
+            border-radius: 16px;
             padding: 64px 32px;
             text-align: center;
             cursor: pointer;
@@ -177,7 +236,7 @@
 
         .upload-zone:hover {
             border-color: var(--primary-color);
-            background: var(--hover-bg);
+            background: rgba(11, 11, 11, 0.02);
         }
 
         .upload-zone:hover::before {
@@ -186,9 +245,9 @@
 
         .upload-zone.dragover {
             border-color: var(--primary-color);
-            background: var(--selected-bg);
+            background: rgba(11, 11, 11, 0.04);
             border-width: 2px;
-            transform: scale(1.01);
+            transform: translateY(-2px);
         }
         
         .upload-zone.dragover::before {
@@ -196,7 +255,7 @@
         }
 
         .upload-text { 
-            font-size: 15px; 
+            font-size: 16px; 
             color: var(--text-color); 
             margin-bottom: 8px; 
             font-weight: 500;
@@ -206,14 +265,14 @@
         
         .upload-hint { 
             font-size: 13px; 
-            color: #8e8e93; 
+            color: var(--muted-text); 
             position: relative;
             z-index: 1;
         }
         
         .rtf-warning { 
             font-size: 12px; 
-            color: #8e8e93; 
+            color: var(--muted-text); 
             margin-top: 12px; 
             position: relative;
             z-index: 1;
@@ -223,40 +282,89 @@
         /* Text Upload (Compact/Collapsible) */
         .text-upload-section {
             margin-top: 16px;
-            background: var(--hover-bg);
-            border-radius: 8px;
+            background: var(--surface-secondary);
+            border-radius: 12px;
             border: 1px solid var(--border-color);
             overflow: hidden;
         }
         
-        .text-upload-summary { 
-            padding: 12px 16px; 
-            cursor: pointer; 
-            font-weight: 500; 
-            font-size: 13px; 
-            color: var(--text-color);
-            transition: background 0.15s ease;
-        }
-        
-        .text-upload-summary:hover {
-            background: var(--selected-bg);
-        }
-        
         .text-upload-content { 
             padding: 16px; 
-            border-top: 1px solid var(--border-color);
             background: var(--surface);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .text-upload-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .text-upload-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-color);
+        }
+
+        .text-upload-hint {
+            font-size: 12px;
+            color: var(--muted-text);
+        }
+
+        .text-upload-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 10px;
+        }
+
+        .text-upload-input,
+        .text-upload-textarea {
+            width: 100%;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 13px;
+            font-family: 'Manrope', sans-serif;
+            background: var(--surface);
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .text-upload-textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        .text-upload-input:focus,
+        .text-upload-textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.08);
+        }
+
+        .text-upload-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+        }
+
+        .text-upload-actions .btn {
+            min-width: 140px;
         }
 
         /* --- Search Box --- */
         .search-box { margin-top: 16px; display: none; }
         .search-box.visible { display: block; }
         .search-header { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
-        .search-label { font-size: 12px; font-weight: 600; color: #666; }
+        .search-label { font-size: 11px; font-weight: 600; color: var(--muted-text); letter-spacing: 0.14em; font-family: 'Fragment Mono', monospace; }
 
         .help-icon {
             width: 16px; height: 16px; border-radius: 50%; background: var(--border-color);
-            color: #666; font-size: 11px; font-weight: 600; display: flex;
+            color: #6b7280; font-size: 11px; font-weight: 600; display: flex;
             align-items: center; justify-content: center; cursor: help; position: relative;
         }
 
@@ -274,9 +382,9 @@
             flex: 1; 
             padding: 12px 16px; 
             border: 1px solid var(--border-color);
-            border-radius: 6px; 
+            border-radius: 10px; 
             font-size: 13px;
-            font-family: 'Inter', sans-serif;
+            font-family: 'Manrope', sans-serif;
             transition: all 0.15s ease;
             background: var(--surface);
         }
@@ -289,17 +397,17 @@
 
         /* --- Document Filters --- */
         .doc-filters {
-            margin-top: 12px; padding: 12px; background: #f1f3f5; border-radius: 6px; display: none;
+            margin-top: 12px; padding: 12px; background: var(--surface-secondary); border-radius: 12px; display: none;
         }
 
         .doc-filters.visible { display: block; }
         .filter-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-        .filter-title { font-size: 11px; font-weight: 600; color: #666; }
+        .filter-title { font-size: 10px; font-weight: 600; color: var(--muted-text); letter-spacing: 0.14em; font-family: 'Fragment Mono', monospace; }
         .filter-actions { display: flex; gap: 6px; }
 
         .filter-btn {
-            font-size: 10px; padding: 4px 8px; background: white; border: 1px solid var(--border-color);
-            border-radius: 4px; cursor: pointer; color: #666;
+            font-size: 10px; padding: 4px 10px; background: white; border: 1px solid var(--border-color);
+            border-radius: 6px; cursor: pointer; color: #666;
         }
 
         .filter-btn:hover { background: #f0f0f0; border-color: var(--primary-color); color: var(--primary-color); }
@@ -311,12 +419,12 @@
         .btn {
             padding: 10px 16px; 
             border: none; 
-            border-radius: 6px; 
+            border-radius: 10px; 
             font-size: 13px;
-            font-weight: 500; 
+            font-weight: 600; 
             cursor: pointer; 
             transition: all 0.15s ease;
-            font-family: 'Inter', sans-serif;
+            font-family: 'Manrope', sans-serif;
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -331,10 +439,12 @@
         .btn-primary { 
             background: var(--primary-color); 
             color: white; 
-            font-weight: 500;
+            font-weight: 600;
         }
         .btn-primary:hover:not(:disabled) { 
             background: #1a1a1a; 
+            transform: translateY(-1px);
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
         }
         .btn-secondary { 
             background: var(--surface); 
@@ -361,6 +471,18 @@
             height: 36px;
         }
 
+        .btn-icon svg,
+        .preview-action-btn svg {
+            width: 18px;
+            height: 18px;
+            display: inline-block;
+        }
+
+        .preview-action-btn svg {
+            width: 20px;
+            height: 20px;
+        }
+
         /* --- Document List & Tree Structure --- */
         .document-list { 
             margin-top: 16px; 
@@ -370,7 +492,7 @@
         }
         .doc-item { 
             border: 1px solid var(--border-color); 
-            border-radius: 8px; 
+            border-radius: 12px; 
             margin-bottom: 10px; 
             overflow: hidden;
             background: var(--surface);
@@ -419,7 +541,7 @@
             flex: 1; 
             font-size: 14px; 
             font-weight: 500;
-            font-family: 'Inter', sans-serif;
+            font-family: 'Manrope', sans-serif;
         }
         .doc-remove { 
             padding: 0;
@@ -480,7 +602,7 @@
             align-items: flex-start; 
             padding: 10px 12px; 
             gap: 10px;
-            border-radius: 6px; 
+            border-radius: 8px; 
             cursor: pointer; 
             transition: all 0.15s ease; 
             position: relative;
@@ -533,19 +655,19 @@
         .toc-container {
             margin: 20px 0;
             padding: 20px;
-            background: var(--hover-bg);
-            border-radius: 8px;
+            background: var(--surface-secondary);
+            border-radius: 12px;
             border: 1px solid var(--border-color);
         }
         
         .toc-title {
             font-weight: 600;
-            font-size: 12px;
+            font-size: 11px;
             margin-bottom: 16px;
             color: var(--text-color);
             text-transform: uppercase;
-            letter-spacing: 0.5px;
-            font-family: 'Manrope', sans-serif;
+            letter-spacing: 0.14em;
+            font-family: 'Fragment Mono', monospace;
         }
         
         .toc-list {
@@ -560,7 +682,7 @@
         .toc-item {
             padding: 8px 12px;
             cursor: pointer;
-            border-radius: 6px;
+            border-radius: 10px;
             transition: all 0.15s ease;
             font-size: 13px;
             text-align: center;
@@ -587,7 +709,7 @@
             font-size: 14px; 
             color: var(--text-color); 
             line-height: 1.5;
-            font-family: 'Inter', sans-serif;
+            font-family: 'Manrope', sans-serif;
         }
         .tree-label strong { 
             font-weight: 600;
@@ -615,7 +737,7 @@
         }
         .selected-doc { 
             border: 1px solid var(--border-color); 
-            border-radius: 8px; 
+            border-radius: 12px; 
             margin-bottom: 10px; 
             overflow: hidden;
             background: var(--surface);
@@ -664,7 +786,7 @@
             flex: 1; 
             font-size: 14px; 
             font-weight: 500;
-            font-family: 'Inter', sans-serif;
+            font-family: 'Manrope', sans-serif;
         }
         .selected-doc-count { 
             font-size: 11px; 
@@ -721,7 +843,7 @@
             height: 36px; 
             border: 1px solid var(--border-color); 
             background: var(--surface);
-            border-radius: 6px; 
+            border-radius: 10px; 
             cursor: pointer; 
             display: flex; 
             align-items: center;
@@ -748,14 +870,14 @@
             padding: 12px 20px; 
             font-size: 13px; 
             font-weight: 500;
-            border-radius: 6px; 
+            border-radius: 12px; 
             cursor: pointer; 
             transition: all 0.15s ease; 
             display: flex;
             align-items: center; 
             justify-content: center; 
             gap: 8px;
-            font-family: 'Inter', sans-serif;
+            font-family: 'Manrope', sans-serif;
         }
 
         .preview-action-btn:disabled { 
@@ -798,7 +920,7 @@
         .preview-content {
             flex: 1; 
             border: 1px solid var(--border-color); 
-            border-radius: 8px;
+            border-radius: 16px;
             padding: 20px; 
             background: var(--surface); 
             overflow-y: auto; 
@@ -827,7 +949,7 @@
             color: var(--text-color);
             word-wrap: break-word; 
             overflow-wrap: break-word;
-            font-family: 'Inter', sans-serif;
+            font-family: 'Manrope', sans-serif;
         }
         
         /* Custom Scrollbars */
@@ -884,7 +1006,7 @@
             gap: 24px; 
             padding: 16px; 
             background: var(--surface-secondary);
-            border-radius: 8px; 
+            border-radius: 12px; 
             margin-bottom: 16px;
         }
 
@@ -908,11 +1030,11 @@
         .stats-details {
             padding: 16px; 
             background: var(--surface-secondary); 
-            border-radius: 8px; 
+            border-radius: 12px; 
             margin-bottom: 16px;
             font-size: 12px; 
             line-height: 1.6; 
-            color: #8E8E93;
+            color: var(--muted-text);
         }
 
         .stats-breakdown { display: flex; flex-direction: column; gap: 6px; }
@@ -977,13 +1099,13 @@
             right: 24px; 
             color: white; 
             padding: 14px 20px;
-            border-radius: 8px; 
+            border-radius: 12px; 
             font-size: 13px; 
             font-weight: 500;
             box-shadow: 0 4px 16px rgba(0,0,0,0.2);
             z-index: 1001; 
             animation: slideIn 0.3s ease;
-            font-family: 'Inter', sans-serif;
+            font-family: 'Manrope', sans-serif;
         }
 
         .notification.success { background: var(--success-color); }
@@ -1101,10 +1223,26 @@
 <body>
     <div class="container">
         <div class="header">
-            <div class="title">Извлечение статей из законов</div>
+            <div class="brand">
+                <div class="brand-mark">DL</div>
+                <div>
+                    <div class="title">Извлечение статей из законов</div>
+                    <div class="subtitle">Инструмент выгрузки в стиле DataLab</div>
+                </div>
+            </div>
             <div class="header-actions">
-                <button class="btn btn-secondary btn-icon" id="settingsBtn" title="Настройки">⚙</button>
-                <button class="btn btn-secondary btn-icon" id="togglePreviewBtn" title="Предпросмотр">👁</button>
+                <button class="btn btn-secondary btn-icon" id="settingsBtn" title="Настройки" aria-label="Настройки">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="3.25"></circle>
+                        <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.05.05a2 2 0 1 1-2.83 2.83l-.05-.05a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 0 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.05.05a2 2 0 1 1-2.83-2.83l.05-.05a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 0 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.05-.05a2 2 0 1 1 2.83-2.83l.05.05a1.7 1.7 0 0 0 1.87.34h.02A1.7 1.7 0 0 0 9 4.09V4a2 2 0 0 1 4 0v.09a1.7 1.7 0 0 0 1 1.55h.02a1.7 1.7 0 0 0 1.87-.34l.05-.05a2 2 0 1 1 2.83 2.83l-.05.05a1.7 1.7 0 0 0-.34 1.87v.02a1.7 1.7 0 0 0 1.55 1H21a2 2 0 0 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"></path>
+                    </svg>
+                </button>
+                <button class="btn btn-secondary btn-icon" id="togglePreviewBtn" title="Предпросмотр" aria-label="Показать или скрыть предпросмотр">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"></path>
+                        <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
+                </button>
             </div>
         </div>
 
@@ -1125,19 +1263,24 @@
                     </div>
                     <input type="file" id="fileInput" multiple accept=".docx,.rtf">
 
-                    <details class="text-upload-section">
-                        <summary class="text-upload-summary">Загрузить текст вручную (Постановления Пленума и др.)</summary>
+                    <div class="text-upload-section" id="textUploadSection">
                         <div class="text-upload-content">
-                            <textarea id="textUploadInput" 
-                                      placeholder="Вставьте текст документа. Пункты (напр. '1.', '2.') будут распознаны автоматически." 
-                                      style="width: 100%; min-height: 100px; padding: 8px; border: 1px solid #ddd; border-radius: 6px; font-family: inherit; font-size: 13px; resize: vertical; margin-bottom: 8px;"></textarea>
-                            <div style="display: flex; gap: 8px; align-items: center;">
-                                <input type="text" id="textDocName" placeholder="Название документа (обязательно)" 
-                                       style="flex: 1; padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px;">
-                                <button class="btn btn-primary btn-small" id="uploadTextBtn">Загрузить</button>
+                            <div class="text-upload-header">
+                                <div class="text-upload-title">Вставка текста (Постановления Пленума и др.)</div>
+                                <div class="text-upload-hint">Нажмите Ctrl+V, чтобы вставить текст</div>
+                            </div>
+                            <div class="text-upload-grid">
+                                <textarea id="textUploadInput" class="text-upload-textarea"
+                                          placeholder="Вставьте текст документа. Пункты (напр. '1.', '2.') будут распознаны автоматически."></textarea>
+                                <input type="text" id="textDocName" class="text-upload-input"
+                                       placeholder="Название документа (обязательно)">
+                            </div>
+                            <div class="text-upload-actions">
+                                <div class="text-upload-hint">Можно вставлять прямо с клавиатуры, а затем нажать «Загрузить».</div>
+                                <button class="btn btn-primary btn-small" id="uploadTextBtn">Загрузить текст</button>
                             </div>
                         </div>
-                    </details>
+                    </div>
 
                     <div class="search-box" id="searchBox">
                         <div class="search-header">
@@ -1168,6 +1311,8 @@
                 <div class="solution-panel" id="solutionPanel">
                    </div>
             </div>
+
+            <div class="panel-resizer panel-resizer--left" id="panelResizerLeft" aria-hidden="true"></div>
 
             <div>
                 <div class="card">
@@ -1214,13 +1359,14 @@
 
                     <div class="export-actions">
                         <button class="btn btn-primary" id="downloadDocBtn" disabled>DOC (Выбранное)</button>
-                        <button class="btn btn-primary" id="downloadTxtBtn" disabled>TXT (Выбранное)</button>
                         <button class="btn btn-secondary" id="copyBtn" disabled>Копировать</button>
                         <button class="btn btn-secondary" id="downloadAllBtn">Всё (DOC)</button>
                         <button class="btn btn-secondary" id="clearBtn">Очистить всё</button>
                     </div>
                 </div>
             </div>
+
+            <div class="panel-resizer panel-resizer--right" id="panelResizerRight" aria-hidden="true"></div>
 
             <div class="preview-panel" id="previewPanel">
                 <div class="card" style="height: 100%; display: flex; flex-direction: column;">
@@ -1236,11 +1382,18 @@
                     </div>
                     <div class="preview-actions">
                         <button class="preview-action-btn copy-btn" id="copyPreviewBtn">
-                            <span>📋</span>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                            </svg>
                             <span>Копировать</span>
                         </button>
                         <button class="preview-action-btn download-btn" id="downloadPreviewBtn">
-                            <span>⬇</span>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <path d="M7 10l5 5 5-5"></path>
+                                <path d="M12 15V3"></path>
+                            </svg>
                             <span>Скачать DOC</span>
                         </button>
                     </div>
@@ -1318,6 +1471,14 @@
                         <input type="checkbox" id="autoSaveSettings" checked style="margin-right: 8px;">
                         <span style="font-size: 13px;">Автоматически сохранять настройки</span>
                     </label>
+                </div>
+
+                <div style="margin-bottom: 16px;">
+                    <div style="font-weight: 600; font-size: 13px; margin-bottom: 8px;">Редкие действия</div>
+                    <button class="btn btn-secondary btn-small" id="downloadTxtBtn" disabled>Экспорт TXT (выбранное)</button>
+                    <div style="font-size: 11px; color: #666; margin-top: 6px;">
+                        TXT доступен в настройках, чтобы не перегружать основную панель.
+                    </div>
                 </div>
                 
                 <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid #ddd;">
@@ -1457,7 +1618,8 @@
                 'solutionPanel', 'exportModal', 'exportOptions', 'settingsModal', 'exportModalTitle',
                 'prevItemBtn', 'nextItemBtn', 'copyPreviewBtn', 'downloadPreviewBtn',
                 'statDocs', 'statSelected', 'statsDetails', 'statsBreakdown',
-                'downloadDocBtn', 'downloadTxtBtn', 'copyBtn', 'selectedControls'
+                'downloadDocBtn', 'downloadTxtBtn', 'copyBtn', 'selectedControls',
+                'panelResizerLeft', 'panelResizerRight', 'textUploadInput', 'textDocName'
             ];
 
             elementIds.forEach(id => {
@@ -1466,6 +1628,7 @@
 
             loadSettings();
             initializeEventListeners();
+            initializeResizablePanels();
             updateConsoleVisibility(); // Initialize console visibility
             
             log('success', '🚀 Приложение инициализировано и готово к работе.');
@@ -1498,6 +1661,7 @@
 
             // Text Upload
             document.getElementById('uploadTextBtn').addEventListener('click', uploadText);
+            initializePasteSupport();
 
             // Search
             document.getElementById('searchBtn').addEventListener('click', performSearch);
@@ -1508,7 +1672,9 @@
             
             // Export Handlers
             DOMElements.downloadDocBtn.addEventListener('click', () => showExportModal('doc'));
-            DOMElements.downloadTxtBtn.addEventListener('click', () => showExportModal('txt'));
+            if (DOMElements.downloadTxtBtn) {
+                DOMElements.downloadTxtBtn.addEventListener('click', () => showExportModal('txt'));
+            }
             DOMElements.copyBtn.addEventListener('click', () => showExportModal('copy'));
             document.getElementById('downloadAllBtn').addEventListener('click', downloadAll);
             document.getElementById('clearBtn').addEventListener('click', clearAll);
@@ -1567,6 +1733,117 @@
                     });
                 }
             });
+        }
+
+        function initializePasteSupport() {
+            document.addEventListener('paste', (event) => {
+                const activeTag = event.target?.tagName?.toLowerCase();
+                if (activeTag === 'input' || activeTag === 'textarea') {
+                    return;
+                }
+
+                const pastedText = event.clipboardData?.getData('text');
+                if (!pastedText) return;
+
+                const textArea = DOMElements.textUploadInput || document.getElementById('textUploadInput');
+                if (!textArea) return;
+
+                textArea.value = pastedText.trim();
+                textArea.focus();
+                textArea.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                notify('Текст вставлен в панель загрузки. Укажите название документа и нажмите «Загрузить».', 'success');
+            });
+        }
+
+        function initializeResizablePanels() {
+            if (!DOMElements.mainGrid) return;
+
+            const grid = DOMElements.mainGrid;
+            const leftResizer = DOMElements.panelResizerLeft;
+            const rightResizer = DOMElements.panelResizerRight;
+            const minLeft = 320;
+            const minMiddle = 280;
+            const minRight = 320;
+            const handleWidth = 10;
+
+            const panelWidths = {
+                left: 520,
+                middle: 380,
+                right: 480
+            };
+
+            const applyWidths = () => {
+                grid.style.setProperty('--left-width', `${panelWidths.left}px`);
+                grid.style.setProperty('--middle-width', `${panelWidths.middle}px`);
+                grid.style.setProperty('--right-width', `${panelWidths.right}px`);
+            };
+
+            const setInitialWidths = () => {
+                const total = grid.getBoundingClientRect().width;
+                if (!total) return;
+                if (grid.classList.contains('no-preview')) {
+                    panelWidths.left = Math.max(minLeft, Math.floor(total * 0.58));
+                    panelWidths.middle = Math.max(minMiddle, total - panelWidths.left - handleWidth);
+                } else {
+                    panelWidths.left = Math.max(minLeft, Math.floor(total * 0.42));
+                    panelWidths.middle = Math.max(minMiddle, Math.floor(total * 0.28));
+                    panelWidths.right = Math.max(minRight, total - panelWidths.left - panelWidths.middle - handleWidth * 2);
+                }
+                applyWidths();
+            };
+
+            const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
+
+            const startDrag = (resizer, onMove) => {
+                if (!resizer) return;
+                resizer.addEventListener('pointerdown', (event) => {
+                    event.preventDefault();
+                    resizer.setPointerCapture(event.pointerId);
+                    resizer.classList.add('active');
+
+                    const onPointerMove = (moveEvent) => onMove(moveEvent);
+                    const stopDrag = () => {
+                        resizer.classList.remove('active');
+                        resizer.removeEventListener('pointermove', onPointerMove);
+                        resizer.removeEventListener('pointerup', stopDrag);
+                        resizer.removeEventListener('pointercancel', stopDrag);
+                    };
+
+                    resizer.addEventListener('pointermove', onPointerMove);
+                    resizer.addEventListener('pointerup', stopDrag);
+                    resizer.addEventListener('pointercancel', stopDrag);
+                });
+            };
+
+            startDrag(leftResizer, (event) => {
+                const total = grid.getBoundingClientRect().width;
+                const offsetLeft = grid.getBoundingClientRect().left;
+                const proposedLeft = event.clientX - offsetLeft;
+                if (grid.classList.contains('no-preview')) {
+                    const maxLeft = total - minMiddle - handleWidth;
+                    panelWidths.left = clamp(proposedLeft, minLeft, maxLeft);
+                    panelWidths.middle = total - panelWidths.left - handleWidth;
+                } else {
+                    const maxLeft = total - panelWidths.right - minMiddle - handleWidth * 2;
+                    panelWidths.left = clamp(proposedLeft, minLeft, maxLeft);
+                    panelWidths.middle = total - panelWidths.left - panelWidths.right - handleWidth * 2;
+                }
+                applyWidths();
+            });
+
+            startDrag(rightResizer, (event) => {
+                const total = grid.getBoundingClientRect().width;
+                const offsetLeft = grid.getBoundingClientRect().left;
+                const proposedMiddle = event.clientX - offsetLeft - panelWidths.left - handleWidth;
+                const maxMiddle = total - panelWidths.left - minRight - handleWidth * 2;
+                panelWidths.middle = clamp(proposedMiddle, minMiddle, maxMiddle);
+                panelWidths.right = total - panelWidths.left - panelWidths.middle - handleWidth * 2;
+                applyWidths();
+            });
+
+            window.addEventListener('resize', setInitialWidths);
+            grid._resetPanels = setInitialWidths;
+            setInitialWidths();
         }
 
         // === FILE HANDLING & PARSING ===
@@ -1975,7 +2252,9 @@
         function updateButtonStates() {
             const hasSelection = selectedItems.size > 0;
             DOMElements.downloadDocBtn.disabled = !hasSelection;
-            DOMElements.downloadTxtBtn.disabled = !hasSelection;
+            if (DOMElements.downloadTxtBtn) {
+                DOMElements.downloadTxtBtn.disabled = !hasSelection;
+            }
             DOMElements.copyBtn.disabled = !hasSelection;
         }
 
@@ -3228,6 +3507,9 @@
                 DOMElements.mainGrid.classList.add('no-preview');
                 DOMElements.previewPanel.style.display = 'none';
                 log('info', 'Предпросмотр выключен');
+            }
+            if (DOMElements.mainGrid && DOMElements.mainGrid._resetPanels) {
+                DOMElements.mainGrid._resetPanels();
             }
             // Save preference if auto-save is enabled and storage is accessible
             if (exportSettings.autoSave) {
