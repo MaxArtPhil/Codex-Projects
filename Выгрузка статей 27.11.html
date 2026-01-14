@@ -1,0 +1,3508 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Извлечение статей</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* --- Global Styles & Resets --- */
+        :root {
+            --primary-color: #000000;
+            --success-color: #1a1a1a;
+            --error-color: #000000;
+            --warning-color: #4a4a4a;
+            --bg-color: #ffffff;
+            --text-color: #1C1C1E;
+            --border-color: #E5E5E5;
+            --hover-bg: #F2F2F7;
+            --selected-bg: #E5E5EA;
+            --surface: #FFFFFF;
+            --surface-secondary: #F2F2F7;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #FAFAFA;
+            min-height: 100vh;
+            padding: 0;
+            color: var(--text-color);
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        .container {
+            max-width: 100%;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- Layout & Components --- */
+        .header {
+            background: var(--surface);
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.95);
+        }
+
+        .title {
+            font-size: 16px;
+            font-weight: 600;
+            font-family: 'Manrope', sans-serif;
+            letter-spacing: -0.02em;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 0;
+            max-width: 100%;
+            margin: 0;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+            background: var(--border-color);
+            overflow: hidden;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 400px 500px;
+            gap: 1px;
+            background: var(--border-color);
+            flex: 1;
+        }
+
+        .main-grid.no-preview {
+            grid-template-columns: 1fr 400px;
+        }
+
+        @media (max-width: 1450px) {
+            .main-grid {
+                grid-template-columns: 1fr 380px;
+            }
+            .preview-panel {
+                display: none !important;
+            }
+        }
+
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--surface);
+            padding: 20px;
+            border: none;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .card-header-flex {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .card-title {
+            font-size: 14px;
+            font-weight: 600;
+            font-family: 'Manrope', sans-serif;
+            letter-spacing: -0.01em;
+            color: var(--text-color);
+        }
+
+        .panel-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: #8E8E93;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* --- Upload Zone --- */
+        .upload-zone {
+            border: 2px dashed var(--border-color);
+            border-radius: 12px;
+            padding: 64px 32px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: var(--surface);
+            position: relative;
+        }
+
+        .upload-zone::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: 12px;
+            opacity: 0;
+            transition: opacity 0.2s;
+            background: linear-gradient(135deg, rgba(0,0,0,0.02) 0%, rgba(0,0,0,0.01) 100%);
+        }
+
+        .upload-zone:hover {
+            border-color: var(--primary-color);
+            background: var(--hover-bg);
+        }
+
+        .upload-zone:hover::before {
+            opacity: 1;
+        }
+
+        .upload-zone.dragover {
+            border-color: var(--primary-color);
+            background: var(--selected-bg);
+            border-width: 2px;
+            transform: scale(1.01);
+        }
+        
+        .upload-zone.dragover::before {
+            opacity: 1;
+        }
+
+        .upload-text { 
+            font-size: 15px; 
+            color: var(--text-color); 
+            margin-bottom: 8px; 
+            font-weight: 500;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .upload-hint { 
+            font-size: 13px; 
+            color: #8e8e93; 
+            position: relative;
+            z-index: 1;
+        }
+        
+        .rtf-warning { 
+            font-size: 12px; 
+            color: #8e8e93; 
+            margin-top: 12px; 
+            position: relative;
+            z-index: 1;
+        }
+        input[type="file"] { display: none; }
+
+        /* Text Upload (Compact/Collapsible) */
+        .text-upload-section {
+            margin-top: 16px;
+            background: var(--hover-bg);
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+        }
+        
+        .text-upload-summary { 
+            padding: 12px 16px; 
+            cursor: pointer; 
+            font-weight: 500; 
+            font-size: 13px; 
+            color: var(--text-color);
+            transition: background 0.15s ease;
+        }
+        
+        .text-upload-summary:hover {
+            background: var(--selected-bg);
+        }
+        
+        .text-upload-content { 
+            padding: 16px; 
+            border-top: 1px solid var(--border-color);
+            background: var(--surface);
+        }
+
+        /* --- Search Box --- */
+        .search-box { margin-top: 16px; display: none; }
+        .search-box.visible { display: block; }
+        .search-header { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+        .search-label { font-size: 12px; font-weight: 600; color: #666; }
+
+        .help-icon {
+            width: 16px; height: 16px; border-radius: 50%; background: var(--border-color);
+            color: #666; font-size: 11px; font-weight: 600; display: flex;
+            align-items: center; justify-content: center; cursor: help; position: relative;
+        }
+
+        .help-icon:hover .tooltip { display: block; }
+
+        .tooltip {
+            display: none; position: absolute; top: 20px; left: 0; background: var(--text-color);
+            color: white; padding: 12px; border-radius: 4px; font-size: 11px; line-height: 1.6;
+            width: 320px; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+
+        .tooltip strong { color: var(--warning-color); }
+        .search-group { display: flex; gap: 8px; }
+        .search-input {
+            flex: 1; 
+            padding: 12px 16px; 
+            border: 1px solid var(--border-color);
+            border-radius: 6px; 
+            font-size: 13px;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.15s ease;
+            background: var(--surface);
+        }
+        
+        .search-input:focus { 
+            outline: none; 
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(0,0,0,0.05);
+        }
+
+        /* --- Document Filters --- */
+        .doc-filters {
+            margin-top: 12px; padding: 12px; background: #f1f3f5; border-radius: 6px; display: none;
+        }
+
+        .doc-filters.visible { display: block; }
+        .filter-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+        .filter-title { font-size: 11px; font-weight: 600; color: #666; }
+        .filter-actions { display: flex; gap: 6px; }
+
+        .filter-btn {
+            font-size: 10px; padding: 4px 8px; background: white; border: 1px solid var(--border-color);
+            border-radius: 4px; cursor: pointer; color: #666;
+        }
+
+        .filter-btn:hover { background: #f0f0f0; border-color: var(--primary-color); color: var(--primary-color); }
+
+        .filter-item { font-size: 12px; color: #333; padding: 4px 0; display: flex; align-items: center; }
+        .filter-item input { margin-right: 8px; }
+
+        /* --- Buttons --- */
+        .btn {
+            padding: 10px 16px; 
+            border: none; 
+            border-radius: 6px; 
+            font-size: 13px;
+            font-weight: 500; 
+            cursor: pointer; 
+            transition: all 0.15s ease;
+            font-family: 'Inter', sans-serif;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn:disabled { 
+            opacity: 0.4; 
+            cursor: not-allowed; 
+            pointer-events: none;
+        }
+        .btn-primary { 
+            background: var(--primary-color); 
+            color: white; 
+            font-weight: 500;
+        }
+        .btn-primary:hover:not(:disabled) { 
+            background: #1a1a1a; 
+        }
+        .btn-secondary { 
+            background: var(--surface); 
+            color: var(--text-color); 
+            border: 1px solid var(--border-color);
+        }
+        .btn-secondary:hover:not(:disabled) { 
+            background: var(--hover-bg); 
+            border-color: var(--primary-color);
+        }
+        .btn-small { 
+            padding: 8px 14px; 
+            font-size: 12px; 
+        }
+        .btn-tiny { 
+            padding: 6px 10px; 
+            font-size: 11px; 
+            font-weight: 500; 
+        }
+        .btn-icon { 
+            padding: 8px; 
+            font-size: 16px; 
+            width: 36px;
+            height: 36px;
+        }
+
+        /* --- Document List & Tree Structure --- */
+        .document-list { 
+            margin-top: 16px; 
+            flex: 1;
+            overflow-y: auto; 
+            overflow-x: hidden;
+        }
+        .doc-item { 
+            border: 1px solid var(--border-color); 
+            border-radius: 8px; 
+            margin-bottom: 10px; 
+            overflow: hidden;
+            background: var(--surface);
+            transition: all 0.2s ease;
+        }
+        .doc-item.active { 
+            border-color: var(--primary-color); 
+            border-width: 2px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .doc-header {
+            padding: 12px 16px; 
+            background: var(--surface-secondary); 
+            cursor: pointer; 
+            display: flex;
+            align-items: center; 
+            gap: 10px; 
+            user-select: none; 
+            transition: all 0.2s ease;
+            position: sticky; 
+            top: 0; 
+            z-index: 10;
+        }
+        
+        .doc-item.active .doc-header { 
+            background: var(--selected-bg); 
+        }
+
+        .doc-header:hover { 
+            background: var(--hover-bg); 
+        }
+        .doc-item.active .doc-header:hover { 
+            background: var(--hover-bg); 
+        }
+        .doc-toggle { 
+            width: 24px; 
+            height: 24px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            font-size: 12px; 
+            color: #8E8E93;
+            flex-shrink: 0;
+        }
+        .doc-name { 
+            flex: 1; 
+            font-size: 14px; 
+            font-weight: 500;
+            font-family: 'Inter', sans-serif;
+        }
+        .doc-remove { 
+            padding: 0;
+            font-size: 18px; 
+            color: #8e8e93; 
+            cursor: pointer; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center;
+            width: 32px; 
+            height: 32px; 
+            border-radius: 6px; 
+            transition: all 0.15s ease;
+            background: transparent;
+        }
+        
+        .doc-remove:hover { 
+            background: var(--hover-bg); 
+            color: var(--error-color);
+        }
+
+        .doc-copy-toc {
+            cursor: pointer; 
+            color: #8e8e93; 
+            padding: 0;
+            border-radius: 6px; 
+            transition: all 0.15s ease;
+            font-size: 16px; 
+            border: none;
+            background: transparent; 
+            margin-right: 4px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center;
+            width: 32px; 
+            height: 32px;
+        }
+
+        .doc-copy-toc:hover { 
+            background: var(--hover-bg); 
+            color: var(--primary-color);
+        }
+        
+        .doc-content { 
+            display: none; 
+            padding: 16px; 
+            background: var(--surface);
+        }
+        
+        .doc-content.visible { 
+            display: block; 
+        }
+
+        /* Tree visualization */
+        .tree-item { position: relative; padding-left: 0; }
+        .tree-row {
+            display: flex; 
+            align-items: flex-start; 
+            padding: 10px 12px; 
+            gap: 10px;
+            border-radius: 6px; 
+            cursor: pointer; 
+            transition: all 0.15s ease; 
+            position: relative;
+            margin: 2px 0;
+        }
+
+        .tree-row:hover { 
+            background: var(--hover-bg); 
+        }
+        .tree-row.selected { 
+            background: var(--selected-bg);
+            border-left: 3px solid var(--primary-color);
+            padding-left: 9px;
+        }
+
+        .tree-toggle {
+            width: 20px; height: 20px; display: flex; align-items: center; justify-content: center;
+            font-size: 12px; color: #666; flex-shrink: 0; margin-top: 1px; z-index: 1;
+        }
+
+        .tree-toggle.hidden { visibility: hidden; }
+
+        .tree-checkbox {
+            width: 20px; 
+            height: 20px; 
+            border: 2px solid var(--border-color); 
+            border-radius: 5px;
+            flex-shrink: 0; 
+            margin-top: 2px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center;
+            background: var(--surface); 
+            transition: all 0.2s ease; 
+            z-index: 1;
+        }
+
+        .tree-row.selected .tree-checkbox { 
+            background: var(--primary-color); 
+            border-color: var(--primary-color); 
+        }
+        .tree-row.selected .tree-checkbox::after { 
+            content: '✓'; 
+            color: white; 
+            font-size: 13px; 
+            font-weight: 600;
+        }
+        
+        /* Table of Contents for Plenum Resolutions */
+        .toc-container {
+            margin: 20px 0;
+            padding: 20px;
+            background: var(--hover-bg);
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+        
+        .toc-title {
+            font-weight: 600;
+            font-size: 12px;
+            margin-bottom: 16px;
+            color: var(--text-color);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-family: 'Manrope', sans-serif;
+        }
+        
+        .toc-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+            gap: 8px;
+        }
+        
+        .toc-item {
+            padding: 8px 12px;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.15s ease;
+            font-size: 13px;
+            text-align: center;
+            font-weight: 500;
+            background: var(--surface);
+            border: 1px solid var(--border-color);
+        }
+        
+        .toc-item:hover {
+            background: var(--selected-bg);
+            border-color: var(--primary-color);
+            transform: translateY(-1px);
+        }
+        
+        .toc-item.active {
+            background: var(--primary-color);
+            color: white;
+            font-weight: 600;
+            border-color: var(--primary-color);
+        }
+
+        .tree-label { 
+            flex: 1; 
+            font-size: 14px; 
+            color: var(--text-color); 
+            line-height: 1.5;
+            font-family: 'Inter', sans-serif;
+        }
+        .tree-label strong { 
+            font-weight: 600;
+            color: var(--text-color);
+        }
+
+        .tree-children { display: none; padding-left: 28px; position: relative; }
+
+        /* Tree lines */
+        .tree-children::before {
+            content: ''; position: absolute; left: 13px; top: 0; bottom: 0; border-left: 1px solid var(--border-color);
+        }
+
+        .tree-children .tree-item::before {
+            content: ''; position: absolute; left: -15px; top: 16px; width: 14px; border-top: 1px solid var(--border-color);
+        }
+
+        .tree-children.visible { display: block; }
+
+        /* --- Selected Panel (Export Panel) --- */
+        .selected-list-container { 
+            flex: 1;
+            overflow-y: auto; 
+            overflow-x: hidden;
+        }
+        .selected-doc { 
+            border: 1px solid var(--border-color); 
+            border-radius: 8px; 
+            margin-bottom: 10px; 
+            overflow: hidden;
+            background: var(--surface);
+            transition: all 0.2s ease;
+        }
+        .selected-doc.active { 
+            border-color: var(--primary-color); 
+            border-width: 2px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .selected-doc-header {
+            padding: 12px 16px; 
+            background: var(--surface-secondary); 
+            cursor: pointer; 
+            display: flex;
+            align-items: center; 
+            gap: 10px; 
+            user-select: none; 
+            transition: all 0.2s ease;
+            position: sticky; 
+            top: 0; 
+            z-index: 10;
+        }
+        
+        .selected-doc.active .selected-doc-header { 
+            background: var(--selected-bg); 
+        }
+
+        .selected-doc-header:hover { 
+            background: var(--hover-bg); 
+        }
+        .selected-doc.active .selected-doc-header:hover { 
+            background: var(--hover-bg); 
+        }
+        .selected-doc-toggle { 
+            width: 24px; 
+            height: 24px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            font-size: 12px; 
+            color: #8E8E93;
+            flex-shrink: 0;
+        }
+        .selected-doc-name { 
+            flex: 1; 
+            font-size: 14px; 
+            font-weight: 500;
+            font-family: 'Inter', sans-serif;
+        }
+        .selected-doc-count { 
+            font-size: 11px; 
+            color: #8E8E93; 
+            background: var(--border-color); 
+            padding: 4px 10px; 
+            border-radius: 12px;
+            font-weight: 500;
+        }
+        .selected-doc-content { display: none; padding: 8px; background: white; }
+        .selected-doc-content.visible { display: block; }
+
+        .selected-tree-row {
+            display: flex; 
+            align-items: center; 
+            padding: 8px 12px; 
+            gap: 8px;
+            border-radius: 6px; 
+            cursor: pointer; 
+            transition: all 0.15s ease;
+            font-size: 13px; 
+            color: var(--text-color);
+            margin: 2px 0;
+        }
+
+        .selected-tree-row:hover { 
+            background: var(--hover-bg); 
+        }
+        .selected-tree-toggle { width: 16px; font-size: 10px; color: #666; text-align: center; }
+        .selected-tree-label { flex: 1; }
+        .selected-tree-actions { display: flex; gap: 8px; opacity: 0; transition: opacity 0.15s; }
+        .selected-tree-row:hover .selected-tree-actions { opacity: 1; }
+
+        .selected-tree-btn {
+            font-size: 11px; padding: 2px 6px; cursor: pointer; border-radius: 3px;
+            transition: background 0.1s; border: 1px solid transparent;
+        }
+
+        .selected-tree-btn:hover { background: var(--border-color); border-color: #ccc; }
+        .selected-tree-btn.export-doc { color: var(--primary-color); font-weight: bold; }
+        .selected-tree-btn.export-txt { color: #666; font-weight: bold; }
+        .selected-tree-btn.remove { color: var(--error-color); }
+
+        .selected-tree-children { display: none; padding-left: 20px; }
+        .selected-tree-children.visible { display: block; }
+
+        /* --- Preview Panel --- */
+        .preview-panel { display: flex; flex-direction: column; }
+        .preview-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+        .preview-nav { display: flex; gap: 4px; }
+
+        .preview-nav-btn {
+            width: 36px; 
+            height: 36px; 
+            border: 1px solid var(--border-color); 
+            background: var(--surface);
+            border-radius: 6px; 
+            cursor: pointer; 
+            display: flex; 
+            align-items: center;
+            justify-content: center; 
+            font-size: 16px; 
+            color: #8e8e93;
+            transition: all 0.15s ease;
+        }
+
+        .preview-nav-btn:hover:not(:disabled) { 
+            border-color: var(--primary-color); 
+            color: var(--primary-color);
+            background: var(--hover-bg);
+        }
+        
+        .preview-nav-btn:disabled { 
+            opacity: 0.3; 
+            cursor: not-allowed; 
+        }
+        .preview-actions { display: flex; gap: 8px; margin-bottom: 16px; }
+
+        .preview-action-btn {
+            flex: 1; 
+            padding: 12px 20px; 
+            font-size: 13px; 
+            font-weight: 500;
+            border-radius: 6px; 
+            cursor: pointer; 
+            transition: all 0.15s ease; 
+            display: flex;
+            align-items: center; 
+            justify-content: center; 
+            gap: 8px;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .preview-action-btn:disabled { 
+            opacity: 0.4; 
+            cursor: not-allowed; 
+        }
+        
+        .preview-action-btn.copy-btn { 
+            border: 1px solid var(--border-color); 
+            color: var(--text-color); 
+            background: var(--surface);
+        }
+        
+        .preview-action-btn.copy-btn:hover:not(:disabled) { 
+            background: var(--primary-color); 
+            color: white;
+            border-color: var(--primary-color);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        
+        .preview-action-btn.download-btn { 
+            border: 1px solid var(--border-color); 
+            color: var(--text-color); 
+            background: var(--surface);
+        }
+        
+        .preview-action-btn.download-btn:hover:not(:disabled) { 
+            background: var(--primary-color); 
+            color: white;
+            border-color: var(--primary-color);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        
+        .preview-action-btn span:first-child { 
+            font-size: 16px; 
+        }
+
+        .preview-content {
+            flex: 1; 
+            border: 1px solid var(--border-color); 
+            border-radius: 8px;
+            padding: 20px; 
+            background: var(--surface); 
+            overflow-y: auto; 
+            overflow-x: hidden; 
+            word-wrap: break-word; 
+            word-break: break-word; 
+            white-space: normal;
+        }
+
+        .preview-content h1, .preview-content h2, .preview-content h3, .preview-content h4 {
+            margin: 24px 0 12px 0; 
+            font-weight: 600; 
+            word-wrap: break-word;
+            font-family: 'Manrope', sans-serif;
+            color: var(--text-color);
+        }
+        .preview-content h1 { font-size: 24px; }
+        .preview-content h2 { font-size: 20px; }
+        .preview-content h3 { font-size: 18px; }
+        .preview-content h4 { font-size: 16px; }
+
+        .preview-content p { 
+            margin: 12px 0; 
+            line-height: 1.7; 
+            font-size: 14px; 
+            color: var(--text-color);
+            word-wrap: break-word; 
+            overflow-wrap: break-word;
+            font-family: 'Inter', sans-serif;
+        }
+        
+        /* Custom Scrollbars */
+        .preview-content::-webkit-scrollbar,
+        .document-list::-webkit-scrollbar,
+        .selected-list-container::-webkit-scrollbar,
+        .console-content::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .preview-content::-webkit-scrollbar-track,
+        .document-list::-webkit-scrollbar-track,
+        .selected-list-container::-webkit-scrollbar-track,
+        .console-content::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+        
+        .preview-content::-webkit-scrollbar-thumb,
+        .document-list::-webkit-scrollbar-thumb,
+        .selected-list-container::-webkit-scrollbar-thumb,
+        .console-content::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+        
+        .preview-content::-webkit-scrollbar-thumb:hover,
+        .document-list::-webkit-scrollbar-thumb:hover,
+        .selected-list-container::-webkit-scrollbar-thumb:hover,
+        .console-content::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+        
+        /* Firefox scrollbar */
+        .preview-content,
+        .document-list,
+        .selected-list-container,
+        .console-content {
+            scrollbar-width: thin;
+            scrollbar-color: #888 #f1f1f1;
+        }
+        .preview-empty { text-align: center; padding: 40px; color: #999; font-size: 14px; }
+
+        /* --- Export Actions & Stats --- */
+        .export-actions { 
+            display: flex; 
+            flex-wrap: wrap; 
+            gap: 10px; 
+            margin-top: 20px; 
+        }
+
+        .stats {
+            display: flex; 
+            gap: 24px; 
+            padding: 16px; 
+            background: var(--surface-secondary);
+            border-radius: 8px; 
+            margin-bottom: 16px;
+        }
+
+        .stat { 
+            display: flex; 
+            align-items: center; 
+            gap: 8px; 
+        }
+        .stat-label { 
+            font-size: 12px; 
+            color: #8E8E93;
+            font-weight: 500;
+        }
+        .stat-value { 
+            font-size: 18px; 
+            font-weight: 600;
+            font-family: 'Manrope', sans-serif;
+            color: var(--text-color);
+        }
+
+        .stats-details {
+            padding: 16px; 
+            background: var(--surface-secondary); 
+            border-radius: 8px; 
+            margin-bottom: 16px;
+            font-size: 12px; 
+            line-height: 1.6; 
+            color: #8E8E93;
+        }
+
+        .stats-breakdown { display: flex; flex-direction: column; gap: 6px; }
+        .stats-line { display: flex; align-items: flex-start; gap: 8px; }
+        .stats-type { 
+            font-weight: 600; 
+            min-width: 120px; 
+            color: var(--text-color);
+            font-family: 'Manrope', sans-serif;
+        }
+        
+        .stats-items { 
+            color: var(--text-color); 
+            font-size: 12px; 
+            font-weight: 400; 
+            flex: 1;
+        }
+
+        /* --- Solution Checker Panel (Minimal implementation for this iteration) --- */
+         .solution-panel {
+            background: white; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            padding: 24px; margin-top: 20px; display: none;
+        }
+
+        /* --- Console & Notifications --- */
+        .console-window {
+            position: fixed; bottom: 0; right: 0; width: 600px; height: 300px;
+            background: #1f2937; border-top-left-radius: 12px; box-shadow: 0 -4px 12px rgba(0,0,0,0.3);
+            display: none; flex-direction: column; z-index: 1000;
+        }
+
+        .console-window.visible { display: flex; }
+        .console-header { padding: 10px 16px; background: #111827; display: flex; align-items: center; justify-content: space-between; }
+        .console-title { font-size: 12px; font-weight: 600; color: white; text-transform: uppercase; }
+        .console-actions { display: flex; gap: 8px; }
+
+        .console-btn {
+            background: none; border: none; color: #9ca3af; font-size: 12px;
+            cursor: pointer; padding: 4px 8px;
+        }
+
+        .console-btn:hover { color: white; }
+
+        .console-content {
+            flex: 1; overflow-y: auto; padding: 12px; font-family: 'Consolas', monospace;
+            font-size: 12px; line-height: 1.5;
+        }
+
+        .log-entry { padding: 4px 0; display: flex; gap: 8px; border-bottom: 1px solid #374151; }
+        .log-time { color: #6b7280; }
+        .log-level { font-weight: 600; min-width: 70px; }
+        .log-level.info { color: #60a5fa; }
+        .log-level.success { color: #34d399; }
+        .log-level.warning { color: #fbbd23; }
+        .log-level.error { color: #f87171; }
+        .log-level.debug { color: #a78bfa; }
+        .log-msg { color: #d1d5db; white-space: pre-wrap; word-break: break-all; }
+
+        .notification {
+            position: fixed; 
+            top: 24px; 
+            right: 24px; 
+            color: white; 
+            padding: 14px 20px;
+            border-radius: 8px; 
+            font-size: 13px; 
+            font-weight: 500;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+            z-index: 1001; 
+            animation: slideIn 0.3s ease;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .notification.success { background: var(--success-color); }
+        .notification.error { background: var(--error-color); }
+        .notification.warning { background: var(--warning-color); color: black; }
+
+        @keyframes slideIn {
+            from { transform: translateX(400px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .console-btn-fixed {
+            position: fixed; bottom: 20px; right: 20px; width: 44px; height: 44px;
+            border-radius: 50%; background: var(--text-color); color: white; border: none;
+            cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.2); font-size: 18px;
+            display: none; align-items: center; justify-content: center; z-index: 999;
+            transition: all 0.2s;
+        }
+
+        .console-btn-fixed:hover { background: #333; transform: scale(1.05); }
+
+        /* --- Loading --- */
+        .loading {
+            display: none; 
+            position: fixed; 
+            top: 50%; 
+            left: 50%; 
+            transform: translate(-50%, -50%);
+            background: var(--surface); 
+            padding: 32px 40px; 
+            border-radius: 12px; 
+            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+            border: 1px solid var(--border-color);
+            z-index: 1002;
+        }
+
+        .loading.visible { display: block; }
+
+        .loading-spinner {
+            width: 32px; 
+            height: 32px; 
+            border: 3px solid var(--hover-bg); 
+            border-top-color: var(--primary-color);
+            border-radius: 50%; 
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* --- Modals (Export & Settings) --- */
+        .modal {
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            right: 0; 
+            bottom: 0; 
+            background: rgba(0,0,0,0.4);
+            backdrop-filter: blur(4px);
+            display: none; 
+            align-items: center; 
+            justify-content: center; 
+            z-index: 2000;
+            animation: fadeIn 0.2s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal.visible { display: flex; }
+
+        .modal-content {
+            background: var(--surface); 
+            border-radius: 12px; 
+            padding: 24px; 
+            max-width: 640px;
+            width: 90%; 
+            max-height: 85vh; 
+            display: flex; 
+            flex-direction: column;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+            border: 1px solid var(--border-color);
+        }
+
+        .modal-title { 
+            font-size: 18px; 
+            font-weight: 600; 
+            margin-bottom: 20px;
+            font-family: 'Manrope', sans-serif;
+            letter-spacing: -0.01em;
+        }
+        
+        .modal-body {
+            flex: 1; overflow-y: auto; margin-bottom: 16px; border-top: 1px solid var(--border-color);
+            border-bottom: 1px solid var(--border-color); padding: 8px 0;
+        }
+
+         /* Granular Export List */
+        .export-list-item {
+            display: flex; align-items: center; gap: 12px; padding: 10px;
+            border-bottom: 1px solid var(--border-color); font-size: 14px;
+        }
+        
+        .export-list-item:last-child { border-bottom: none; }
+        .export-list-item input[type="checkbox"] { cursor: pointer; width: 16px; height: 16px; }
+        .export-item-label { flex: 1; }
+        .export-item-doc { font-size: 12px; color: #718096; margin-top: 2px; }
+
+        .modal-actions { display: flex; justify-content: space-between; padding-top: 16px; }
+        .modal-actions-left, .modal-actions-right { display: flex; gap: 8px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="title">Извлечение статей из законов</div>
+            <div class="header-actions">
+                <button class="btn btn-secondary btn-icon" id="settingsBtn" title="Настройки">⚙</button>
+                <button class="btn btn-secondary btn-icon" id="togglePreviewBtn" title="Предпросмотр">👁</button>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="main-grid" id="mainGrid">
+            <div>
+                <div class="card">
+                    <div class="panel-label">Панель загрузки</div>
+                    <div class="card-header-flex">
+                         <div class="card-title">Загрузка документов</div>
+                    </div>
+                    
+                    <div class="upload-zone" id="uploadZone">
+                        <div style="font-size: 48px; margin-bottom: 16px; opacity: 0.4; position: relative; z-index: 1;">📄</div>
+                        <div class="upload-text">Перетащите файлы сюда</div>
+                        <div class="upload-hint">или нажмите для выбора</div>
+                        <div class="rtf-warning" style="margin-top: 12px; position: relative; z-index: 1;">Поддерживаются: .docx, .rtf</div>
+                    </div>
+                    <input type="file" id="fileInput" multiple accept=".docx,.rtf">
+
+                    <details class="text-upload-section">
+                        <summary class="text-upload-summary">Загрузить текст вручную (Постановления Пленума и др.)</summary>
+                        <div class="text-upload-content">
+                            <textarea id="textUploadInput" 
+                                      placeholder="Вставьте текст документа. Пункты (напр. '1.', '2.') будут распознаны автоматически." 
+                                      style="width: 100%; min-height: 100px; padding: 8px; border: 1px solid #ddd; border-radius: 6px; font-family: inherit; font-size: 13px; resize: vertical; margin-bottom: 8px;"></textarea>
+                            <div style="display: flex; gap: 8px; align-items: center;">
+                                <input type="text" id="textDocName" placeholder="Название документа (обязательно)" 
+                                       style="flex: 1; padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px;">
+                                <button class="btn btn-primary btn-small" id="uploadTextBtn">Загрузить</button>
+                            </div>
+                        </div>
+                    </details>
+
+                    <div class="search-box" id="searchBox">
+                        <div class="search-header">
+                            <div class="search-label">УМНЫЙ ПОИСК</div>
+                            <div class="help-icon">
+                                ?
+                                <div class="tooltip">
+                                    <strong>Статьи/Пункты (по умолчанию):</strong> 22, 23; 10-15<br>
+                                    <strong>Главы:</strong> глава 5; Г6<br>
+                                    <strong>Исключения:</strong> 10-20 кроме 15<br>
+                                    <strong>Комбинирование:</strong> глава 5; 22, 23
+                                </div>
+                            </div>
+                        </div>
+                        <div class="search-group">
+                            <input type="text" class="search-input" id="searchInput" 
+                                   placeholder="глава 5-10 кроме 8; 22, 23...">
+                            <button class="btn btn-secondary btn-small" id="searchBtn">Найти</button>
+                            <button class="btn btn-secondary btn-small" id="clearSearchBtn">Очистить</button>
+                        </div>
+                        
+                        <div class="doc-filters" id="docFilters"></div>
+                    </div>
+
+                    <div class="document-list" id="documentList"></div>
+                </div>
+
+                <div class="solution-panel" id="solutionPanel">
+                   </div>
+            </div>
+
+            <div>
+                <div class="card">
+                    <div class="panel-label">Панель экспорта</div>
+                    <div class="stats">
+                        <div class="stat">
+                            <div class="stat-label">Документов:</div>
+                            <div class="stat-value" id="statDocs">0</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-label">Выбрано:</div>
+                            <div class="stat-value" id="statSelected">0</div>
+                        </div>
+                    </div>
+
+                    <div class="stats-details" id="statsDetails" style="display: none;">
+                        <div class="panel-label" style="margin-bottom: 5px;">Сводка выбранного:</div>
+                        <div class="stats-breakdown" id="statsBreakdown"></div>
+                    </div>
+
+                    <div class="panel-label">Панель выбранных элементов</div>
+                    
+                    <div class="card-header-flex">
+                         <div class="card-title">Выбранные элементы</div>
+                         <div class="card-actions" id="selectedControls" style="display: none;">
+                             <button class="btn btn-secondary btn-tiny" id="collapseAllSelectedBtn" title="Свернуть всё">[-]</button>
+                             <button class="btn btn-secondary btn-tiny" id="expandAllSelectedBtn" title="Развернуть всё">[+]</button>
+                         </div>
+                    </div>
+                    
+                    <!-- Document Filter for Export -->
+                    <div id="selectedDocFilter" style="display: none; margin-top: 12px; padding: 12px; background: #f1f3f5; border-radius: 6px; border: 1px solid var(--border-color);">
+                        <div style="font-size: 11px; font-weight: 600; color: #666; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px;">
+                            Фильтр документов для экспорта
+                        </div>
+                        <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+                            <button class="btn btn-secondary btn-tiny" id="selectAllDocsBtn" style="font-size: 10px;">Выбрать все</button>
+                            <button class="btn btn-secondary btn-tiny" id="deselectAllDocsBtn" style="font-size: 10px;">Снять все</button>
+                        </div>
+                        <div id="selectedDocFilterList" style="max-height: 150px; overflow-y: auto;"></div>
+                    </div>
+                   
+                    <div class="selected-list-container" id="selectedList"></div>
+
+                    <div class="export-actions">
+                        <button class="btn btn-primary" id="downloadDocBtn" disabled>DOC (Выбранное)</button>
+                        <button class="btn btn-primary" id="downloadTxtBtn" disabled>TXT (Выбранное)</button>
+                        <button class="btn btn-secondary" id="copyBtn" disabled>Копировать</button>
+                        <button class="btn btn-secondary" id="downloadAllBtn">Всё (DOC)</button>
+                        <button class="btn btn-secondary" id="clearBtn">Очистить всё</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="preview-panel" id="previewPanel">
+                <div class="card" style="height: 100%; display: flex; flex-direction: column;">
+                    <div class="panel-label">Панель предпросмотра</div>
+                    <div class="preview-header">
+                         <div class="card-header-flex" style="margin: 0; width: 100%;">
+                             <div class="card-title">Предпросмотр</div>
+                             <div class="preview-nav">
+                                <button class="preview-nav-btn" id="prevItemBtn" title="Предыдущий">←</button>
+                                <button class="preview-nav-btn" id="nextItemBtn" title="Следующий">→</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="preview-actions">
+                        <button class="preview-action-btn copy-btn" id="copyPreviewBtn">
+                            <span>📋</span>
+                            <span>Копировать</span>
+                        </button>
+                        <button class="preview-action-btn download-btn" id="downloadPreviewBtn">
+                            <span>⬇</span>
+                            <span>Скачать DOC</span>
+                        </button>
+                    </div>
+                    <div class="preview-content" id="previewContent">
+                        <div class="preview-empty">Выберите элемент для предпросмотра</div>
+                    </div>
+                </div>
+            </div>
+            </div>
+        </div>
+        </div>
+    </div>
+
+    <button class="console-btn-fixed" id="showConsoleBtn" style="display: none;">⚙</button>
+    <div class="console-window" id="consoleWindow">
+        <div class="console-header">
+            <div class="console-title">Console (Отладка)</div>
+            <div class="console-actions">
+                <button class="console-btn" id="copyLogsBtn">Copy</button>
+                <button class="console-btn" id="downloadLogsBtn">Download</button>
+                <button class="console-btn" id="closeConsoleBtn">✕</button>
+            </div>
+        </div>
+        <div class="console-content" id="consoleContent"></div>
+    </div>
+
+    <div class="loading" id="loading">
+        <div class="loading-spinner"></div>
+    </div>
+
+    <div class="modal" id="exportModal">
+        <div class="modal-content">
+            <div class="modal-title" id="exportModalTitle">Подтверждение экспорта</div>
+            <div class="panel-label">Выберите элементы для включения:</div>
+            <div class="modal-body" id="exportOptions">
+                </div>
+            <div class="modal-actions">
+                <div class="modal-actions-left">
+                     <button class="btn btn-secondary btn-small" id="exportSelectAll">Выбрать все</button>
+                     <button class="btn btn-secondary btn-small" id="exportDeselectAll">Снять все</button>
+                </div>
+                 <div class="modal-actions-right">
+                    <button class="btn btn-secondary" id="cancelExportBtn">Отмена</button>
+                    <button class="btn btn-primary" id="confirmExportBtn">Экспортировать</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="settingsModal">
+        <div class="modal-content">
+            <div class="modal-title">⚙️ Настройки экспорта</div>
+            <div class="modal-body">
+                <div style="margin-bottom: 16px;">
+                    <label style="font-weight: 600; font-size: 13px; display: block; margin-bottom: 8px;">
+                        Фильтр документов (для экспорта по умолчанию):
+                    </label>
+                    <div style="max-height: 200px; overflow-y: auto; border: 1px solid #ddd; border-radius: 4px; padding: 8px;">
+                        <div id="exportDocumentFilters"></div>
+                    </div>
+                    <div style="font-size: 11px; color: #666; margin-top: 4px;">
+                        Поиск всегда учитывает фильтры на панели загрузки.
+                    </div>
+                </div>
+                
+                <div style="margin-bottom: 16px;">
+                    <label style="display: flex; align-items: center; cursor: pointer;">
+                        <input type="checkbox" id="includeDocTitles" checked style="margin-right: 8px;">
+                        <span style="font-size: 13px;">Включать названия документов в экспорт</span>
+                    </label>
+                </div>
+                
+                <div style="margin-bottom: 16px;">
+                    <label style="display: flex; align-items: center; cursor: pointer;">
+                        <input type="checkbox" id="autoSaveSettings" checked style="margin-right: 8px;">
+                        <span style="font-size: 13px;">Автоматически сохранять настройки</span>
+                    </label>
+                </div>
+                
+                <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid #ddd;">
+                    <div style="font-size: 11px; font-weight: 600; color: #666; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px;">
+                        Отладка
+                    </div>
+                    <label style="display: flex; align-items: center; cursor: pointer;">
+                        <input type="checkbox" id="showDebugConsole" style="margin-right: 8px;">
+                        <span style="font-size: 13px;">Показать консоль отладки</span>
+                    </label>
+                    <div style="font-size: 11px; color: #999; margin-top: 4px; margin-left: 24px;">
+                        Показывает техническую информацию о работе приложения
+                    </div>
+                </div>
+            </div>
+            <div class="modal-actions">
+                 <div class="modal-actions-right">
+                    <button class="btn btn-secondary" id="closeSettingsBtn">Закрыть</button>
+                    <button class="btn btn-primary" id="saveSettingsBtn">Сохранить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    
+    <script>
+        // =====================================================================
+        // STATE MANAGEMENT
+        // =====================================================================
+        
+        let documents = [];
+        const selectedItems = new Set();
+        const logs = [];
+        let previewVisible = true;
+        let currentPreviewIndex = -1;
+        let previewItems = [];
+        let currentExportFormat = 'doc'; // 'doc', 'txt', or 'copy'
+        let activeDocumentIndex = -1; // Track which document is currently being viewed
+        let activeSelectedDocIndex = -1; // Track which document is active in selected panel
+
+        // DOM Elements (Centralized access)
+        const DOMElements = {};
+
+        // Export settings
+        let exportSettings = {
+            enabledDocuments: [],
+            includeDocTitles: true,
+            autoSave: true,
+            showDebugConsole: false
+        };
+
+        // =====================================================================
+        // UTILITY FUNCTIONS
+        // =====================================================================
+
+        // Utility function to generate unique IDs
+        function generateId() {
+            // Use crypto.randomUUID if available for better uniqueness, fallback to math.random
+            if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+                return 'id_' + crypto.randomUUID();
+            }
+            return 'id_' + Math.random().toString(36).substr(2, 9) + '_' + Date.now();
+        }
+
+        // Logging
+        function log(level, msg, details = null) {
+            const time = new Date().toLocaleTimeString();
+            const logEntryData = { time, level, msg, details };
+            logs.push(logEntryData);
+            
+            if (!DOMElements.consoleContent) return;
+
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            
+            let detailsStr = '';
+            if (details) {
+                try {
+                    // Limit the size of details in the UI log
+                    const stringifiedDetails = JSON.stringify(details);
+                    detailsStr = ` | ${stringifiedDetails.substring(0, 500)}`;
+                    if (stringifiedDetails.length > 500) detailsStr += '...';
+                } catch (e) {
+                    detailsStr = ` | [Details Unavailable]`;
+                }
+            }
+            
+            entry.innerHTML = `
+                <span class="log-time">${time}</span>
+                <span class="log-level ${level}">[${level.toUpperCase()}]</span>
+                <span class="log-msg">${msg}${detailsStr}</span>
+            `;
+            DOMElements.consoleContent.appendChild(entry);
+            DOMElements.consoleContent.scrollTop = DOMElements.consoleContent.scrollHeight;
+
+            // Always log errors/warnings to the browser console
+            if (level === 'error') console.error(`[${level}] ${msg}`, details);
+            if (level === 'warning') console.warn(`[${level}] ${msg}`, details);
+        }
+
+        // Notifications
+        function notify(msg, type = 'success') {
+            const notif = document.createElement('div');
+            notif.className = `notification ${type}`;
+            notif.textContent = msg;
+            document.body.appendChild(notif);
+            
+            setTimeout(() => {
+                notif.style.animation = 'slideIn 0.3s ease reverse';
+                setTimeout(() => notif.remove(), 300);
+            }, 3000);
+        }
+        
+        // Download File Utility
+        function downloadFile(content, fileName, mimeType) {
+            const blob = new Blob([content], { type: mimeType + ';charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // =====================================================================
+        // INITIALIZATION
+        // =====================================================================
+
+        function initializeApp() {
+            // Initialize DOMElements map
+            const elementIds = [
+                'uploadZone', 'fileInput', 'documentList', 'selectedList', 'searchBox', 'searchInput', 'docFilters',
+                'consoleWindow', 'consoleContent', 'loading', 'mainGrid', 'previewPanel', 'previewContent',
+                'solutionPanel', 'exportModal', 'exportOptions', 'settingsModal', 'exportModalTitle',
+                'prevItemBtn', 'nextItemBtn', 'copyPreviewBtn', 'downloadPreviewBtn',
+                'statDocs', 'statSelected', 'statsDetails', 'statsBreakdown',
+                'downloadDocBtn', 'downloadTxtBtn', 'copyBtn', 'selectedControls'
+            ];
+
+            elementIds.forEach(id => {
+                DOMElements[id] = document.getElementById(id);
+            });
+
+            loadSettings();
+            initializeEventListeners();
+            updateConsoleVisibility(); // Initialize console visibility
+            
+            log('success', '🚀 Приложение инициализировано и готово к работе.');
+            render(); // Initial render
+        }
+
+        function initializeEventListeners() {
+             // Upload Handlers
+            DOMElements.uploadZone.addEventListener('click', () => DOMElements.fileInput.click());
+            
+            DOMElements.uploadZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                DOMElements.uploadZone.classList.add('dragover');
+            });
+
+            DOMElements.uploadZone.addEventListener('dragleave', () => {
+                DOMElements.uploadZone.classList.remove('dragover');
+            });
+
+            DOMElements.uploadZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                DOMElements.uploadZone.classList.remove('dragover');
+                handleFiles(e.dataTransfer.files);
+            });
+
+            DOMElements.fileInput.addEventListener('change', (e) => {
+                handleFiles(e.target.files);
+                e.target.value = '';
+            });
+
+            // Text Upload
+            document.getElementById('uploadTextBtn').addEventListener('click', uploadText);
+
+            // Search
+            document.getElementById('searchBtn').addEventListener('click', performSearch);
+            document.getElementById('clearSearchBtn').addEventListener('click', () => clearSearch(true));
+            DOMElements.searchInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') performSearch();
+            });
+            
+            // Export Handlers
+            DOMElements.downloadDocBtn.addEventListener('click', () => showExportModal('doc'));
+            DOMElements.downloadTxtBtn.addEventListener('click', () => showExportModal('txt'));
+            DOMElements.copyBtn.addEventListener('click', () => showExportModal('copy'));
+            document.getElementById('downloadAllBtn').addEventListener('click', downloadAll);
+            document.getElementById('clearBtn').addEventListener('click', clearAll);
+
+            // Expand/Collapse All Selected
+            document.getElementById('expandAllSelectedBtn').addEventListener('click', () => setExpansionStateSelected(true));
+            document.getElementById('collapseAllSelectedBtn').addEventListener('click', () => setExpansionStateSelected(false));
+            
+            // Document Filter in Selected Panel
+            document.getElementById('selectAllDocsBtn').addEventListener('click', () => {
+                document.querySelectorAll('.selected-doc-filter-checkbox').forEach(cb => cb.checked = true);
+                updateExportSettingsFromFilter();
+            });
+            document.getElementById('deselectAllDocsBtn').addEventListener('click', () => {
+                document.querySelectorAll('.selected-doc-filter-checkbox').forEach(cb => cb.checked = false);
+                updateExportSettingsFromFilter();
+            });
+            
+            // Update export settings when filter checkboxes change
+            document.addEventListener('change', (e) => {
+                if (e.target.classList.contains('selected-doc-filter-checkbox')) {
+                    updateExportSettingsFromFilter();
+                }
+            });
+
+            // Preview Navigation
+            DOMElements.prevItemBtn.addEventListener('click', () => navigatePreview(-1));
+            DOMElements.nextItemBtn.addEventListener('click', () => navigatePreview(1));
+            DOMElements.copyPreviewBtn.addEventListener('click', copyPreview);
+            DOMElements.downloadPreviewBtn.addEventListener('click', downloadPreview);
+
+            // Console Handlers
+            document.getElementById('closeConsoleBtn').addEventListener('click', () => DOMElements.consoleWindow.classList.remove('visible'));
+            document.getElementById('copyLogsBtn').addEventListener('click', copyLogs);
+            document.getElementById('downloadLogsBtn').addEventListener('click', downloadLogs);
+
+            // Settings Modal
+            document.getElementById('settingsBtn').addEventListener('click', openSettingsModal);
+            document.getElementById('closeSettingsBtn').addEventListener('click', () => DOMElements.settingsModal.classList.remove('visible'));
+            document.getElementById('saveSettingsBtn').addEventListener('click', saveSettings);
+
+            // Export Modal Actions
+            document.getElementById('cancelExportBtn').addEventListener('click', () => DOMElements.exportModal.classList.remove('visible'));
+            document.getElementById('confirmExportBtn').addEventListener('click', confirmExport);
+            document.getElementById('exportSelectAll').addEventListener('click', () => toggleExportCheckboxes(true));
+            document.getElementById('exportDeselectAll').addEventListener('click', () => toggleExportCheckboxes(false));
+
+            // Preview Toggle
+            document.getElementById('togglePreviewBtn').addEventListener('click', togglePreview);
+            
+             // Close modals on background click
+            [DOMElements.settingsModal, DOMElements.exportModal].forEach(modal => {
+                if (modal) {
+                    modal.addEventListener('click', (e) => {
+                        if (e.target === modal) modal.classList.remove('visible');
+                    });
+                }
+            });
+        }
+
+        // === FILE HANDLING & PARSING ===
+
+        async function handleFiles(files) {
+             if (!files || files.length === 0) return;
+            
+            // Convert FileList/Array-like to a real array
+            const filesArray = Array.from(files);
+
+            DOMElements.loading.classList.add('visible');
+            log('info', `Начало обработки ${filesArray.length} файлов`);
+
+            for (const file of filesArray) {
+                try {
+                    log('info', `Обработка файла: ${file.name}`);
+                    await processFile(file);
+                } catch (e) {
+                    log('error', `${file.name}: ${e.message}`, { stack: e.stack });
+                    notify(`Ошибка обработки: ${file.name}`, 'error');
+                }
+            }
+
+            DOMElements.loading.classList.remove('visible');
+            render();
+            renderFilters();
+            if (documents.length > 0) {
+                DOMElements.searchBox.classList.add('visible');
+            }
+            log('success', `Обработка завершена. Всего документов: ${documents.length}`);
+        }
+
+        async function processFile(file) {
+            const ext = file.name.split('.').pop().toLowerCase();
+            
+            if (ext === 'docx') {
+                await processDocx(file);
+            } else if (ext === 'rtf') {
+                await processRtf(file);
+            } else {
+                // Ignore hidden/system files often created by OS (like .DS_Store or MacOS resource forks)
+                if (file.name.startsWith('.')) {
+                     log('info', `Пропущен системный файл: ${file.name}`);
+                     return;
+                }
+                throw new Error('Неподдерживаемый формат');
+            }
+        }
+
+        // Robust DOCX Parsing using XPath and Namespace Resolver
+        async function processDocx(file) {
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                const zip = await JSZip.loadAsync(arrayBuffer);
+                let xmlFile = zip.file('word/document.xml');
+                
+                if (!xmlFile) {
+                     // Handle cases where the file might be in a subdirectory (e.g., macOS zip extraction artifacts)
+                     const possibleFiles = zip.file(/word\/document.xml$/);
+                     if (possibleFiles.length > 0) {
+                        xmlFile = possibleFiles[0];
+                        log('info', `Найден word/document.xml в поддиректории: ${xmlFile.name}`);
+                     } else {
+                        throw new Error('Файл word/document.xml не найден в архиве DOCX.');
+                     }
+                }
+                
+                const xml = await xmlFile.async('string');
+                const parser = new DOMParser();
+                // Parse as XML
+                const doc = parser.parseFromString(xml, 'text/xml');
+                
+                // Check for parsing errors in the XML document itself
+                const parserError = doc.getElementsByTagName("parsererror");
+                if (parserError.length > 0) {
+                    throw new Error('Ошибка парсинга XML документа.');
+                }
+                
+                const structure = parseDocxStructure(doc, file.name);
+                const docTitle = extractDocumentTitle(doc) || file.name;
+                
+                documents.push({
+                    name: file.name,
+                    title: docTitle,
+                    structure: structure,
+                    expanded: true,
+                    expandedInSelected: true, // Default expansion state for the document container
+                });
+                
+                log('success', `${file.name}: успешно обработан DOCX (${structure.length} элементов верхнего уровня)`);
+            } catch (error) {
+                log('error', `Ошибка при обработке DOCX: ${error.message}`, error);
+                throw error;
+            }
+        }
+        
+        function createStructureItem(type, title, docName) {
+             return {
+                id: generateId(),
+                type: type,
+                title: title,
+                content: '',
+                children: [],
+                expanded: false, // Default expansion in main view
+                selected: false,
+                expandedInSelected: undefined, // Crucial: Initialize as undefined
+                docName: docName
+            };
+        }
+
+        // Helper functions for DOCX parsing using XPath
+
+        function extractDocumentTitle(doc) {
+            // We use a namespace resolver for robust DOCX parsing
+            const resolver = (prefix) => {
+                if (prefix === 'w') return 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+                return null;
+            };
+
+            const body = doc.evaluate('//w:body', doc, resolver, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue;
+            if (!body) return null;
+
+            const paragraphs = doc.evaluate('.//w:p', body, resolver, XPathResult.ORDERED_NODE_ITERATOR_TYPE, null);
+            
+            let p;
+            let count = 0;
+            while ((p = paragraphs.iterateNext()) && count < 15) {
+                const text = getTextContent(p, doc, resolver).trim();
+                
+                if (text.match(/кодекс|закон|конституция|постановление|определение/i) && text.length < 300) {
+                    return text;
+                }
+                count++;
+            }
+            return null;
+        }
+
+        function parseDocxStructure(doc, docName) {
+            const resolver = (prefix) => {
+                if (prefix === 'w') return 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+                return null;
+            };
+
+            const body = doc.evaluate('//w:body', doc, resolver, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue;
+            if (!body) return [];
+            
+            const structure = [];
+            let currentRazdel = null;
+            let currentGlava = null;
+            let currentArticle = null;
+
+            const paragraphs = doc.evaluate('.//w:p', body, resolver, XPathResult.ORDERED_NODE_ITERATOR_TYPE, null);
+            
+            let p;
+            while (p = paragraphs.iterateNext()) {
+                const text = getTextContent(p, doc, resolver).trim();
+                if (!text) continue;
+                
+                const html = paragraphToHtml(p, doc, resolver);
+                
+                // Regex for structure detection
+                if (text.match(/^РАЗДЕЛ\s+[IVXLCDM\d\w]+/i)) {
+                    currentRazdel = createStructureItem('раздел', text, docName);
+                    structure.push(currentRazdel);
+                    currentGlava = null;
+                    currentArticle = null;
+                }
+                else if (text.match(/^Глава\s+[\d.]+/i)) {
+                    const glava = createStructureItem('глава', text, docName);
+                    if (currentRazdel) currentRazdel.children.push(glava);
+                    else structure.push(glava);
+                    currentGlava = glava;
+                    currentArticle = null;
+                }
+                // Match both "Статья N" and "Ст. N"
+                else if (text.match(/^(?:Статья|Ст\.)\s+[\d.]+/i)) {
+                    const article = createStructureItem('статья', text, docName);
+                    if (currentGlava) currentGlava.children.push(article);
+                    else if (currentRazdel) currentRazdel.children.push(article);
+                    else structure.push(article);
+                    currentArticle = article;
+                }
+                else {
+                    // Append content
+                    let target = currentArticle || currentGlava || currentRazdel;
+                    if (target) {
+                        target.content += '\n' + html;
+                    }
+                }
+            }
+            
+            return structure;
+        }
+
+        function getTextContent(node, doc, resolver) {
+            const texts = doc.evaluate('.//w:t', node, resolver, XPathResult.ORDERED_NODE_ITERATOR_TYPE, null);
+            let fullText = '';
+            let t;
+            while (t = texts.iterateNext()) {
+                fullText += t.textContent;
+            }
+            return fullText;
+        }
+
+        function paragraphToHtml(p, doc, resolver) {
+            let html = '<p>';
+            const runs = doc.evaluate('.//w:r', p, resolver, XPathResult.ORDERED_NODE_ITERATOR_TYPE, null);
+            
+            let r;
+            while (r = runs.iterateNext()) {
+                let text = getTextContent(r, doc, resolver);
+                if (!text) continue;
+                
+                let style = '';
+                const bold = doc.evaluate('.//w:b', r, resolver, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue;
+                const italic = doc.evaluate('.//w:i', r, resolver, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue;
+
+                if (bold) style += 'font-weight: bold;';
+                if (italic) style += 'font-style: italic;';
+                
+                // Preserve spacing within the span using &nbsp; for HTML view (Preview/DOC export)
+                html += `<span style="${style}">${text.replace(/ /g, '&nbsp;')}</span>`;
+            }
+            html += '</p>';
+            return html;
+        }
+
+
+        async function processRtf(file) {
+             log('debug', 'Начало парсинга RTF (как текст)');
+            try {
+                // RTF handling is complex due to encoding issues. We try common encodings.
+                const buffer = await file.arrayBuffer();
+                let text;
+                
+                // Try decoding with CP1251 first for Russian documents
+                if (typeof TextDecoder !== 'undefined') {
+                    try {
+                        const decoder = new TextDecoder('windows-1251');
+                        text = decoder.decode(buffer);
+                    } catch (e) {
+                        log('warning', 'CP1251 decoding failed, trying UTF-8');
+                        const decoder = new TextDecoder('utf-8');
+                        text = decoder.decode(buffer);
+                    }
+                } else {
+                    // Fallback for older environments
+                    log('warning', 'TextDecoder API not available, falling back to basic reading.');
+                    text = await file.text(); 
+                }
+
+                const plainText = rtfToPlainText(text);
+                const structure = parseTextToStructure(plainText, file.name);
+                
+                documents.push({
+                    name: file.name,
+                    title: file.name,
+                    structure: structure,
+                    expanded: true,
+                    isTextDocument: true
+                });
+                
+                log('success', `${file.name}: успешно обработан как текст (${structure.length} элементов)`);
+            } catch (error) {
+                log('error', `Ошибка при обработке RTF: ${error.message}`, error);
+                throw error;
+            }
+        }
+
+        // Simplified RTF to Plain Text conversion
+        function rtfToPlainText(rtf) {
+            let text = rtf;
+            
+            // Handle Unicode escapes (\\uN?)
+            text = text.replace(/\\u(-?\d+)\?/g, (m, code) => {
+                const c = parseInt(code);
+                return String.fromCharCode(c < 0 ? 65536 + c : c);
+            });
+            
+            // Remove control words and groups (basic approach)
+            text = text.replace(/\{\*?\\[^{}]+}|[{}]|\\\n/g, "");
+            // Replace paragraph breaks
+            text = text.replace(/\\par\b|\\line\b/g, "\n");
+            // Remove remaining control words
+            text = text.replace(/\\[a-z]+(-?\d+)?[ ]?/gi, "");
+
+            return text.trim();
+        }
+
+        function uploadText() {
+            const textInput = document.getElementById('textUploadInput');
+            const docNameInput = document.getElementById('textDocName');
+            const text = textInput.value.trim();
+            const docName = docNameInput.value.trim();
+            
+            if (!text || !docName) {
+                notify('Введите текст и название документа', 'error');
+                return;
+            }
+            
+            log('info', `Загрузка текстового документа: ${docName}`);
+            
+            const structure = parseTextToStructure(text, docName);
+
+            documents.push({
+                name: docName + '.txt',
+                title: docName,
+                structure: structure,
+                expanded: true,
+                isTextDocument: true
+            });
+            
+            log('success', `${docName}: успешно загружен (${structure.length} элементов)`);
+            notify(`Документ загружен: ${docName}`);
+            
+            textInput.value = '';
+            docNameInput.value = '';
+
+            render();
+            renderFilters();
+            DOMElements.searchBox.classList.add('visible');
+        }
+        
+        // Enhanced parser for Plenum Resolutions (numbered lists)
+        function parseTextToStructure(text, docName) {
+            const structure = [];
+            const lines = text.split('\n');
+            let currentItem = null;
+
+            lines.forEach((line) => {
+                const trimmedLine = line.trim();
+                if (trimmedLine.length === 0) {
+                    // Empty line - add spacing if we have current item
+                    if (currentItem && currentItem.content) {
+                        currentItem.content += '<p>&nbsp;</p>';
+                    }
+                    return;
+                }
+
+                // Enhanced detection: "1.", "1)", "1.", "1. ", etc.
+                // Also handles cases like "1. Положения..." where text follows immediately
+                const pointMatch = trimmedLine.match(/^(\d+)\.\s*(.*)/);
+                
+                if (pointMatch) {
+                    // Save previous item
+                    if (currentItem) {
+                        structure.push(currentItem);
+                    }
+
+                    const pointNum = pointMatch[1];
+                    const contentStart = pointMatch[2].trim();
+                    
+                    currentItem = createStructureItem('пункт', `${pointNum}.`, docName);
+                    currentItem.number = parseInt(pointNum); // Store number for search and navigation
+                    
+                    if (contentStart) {
+                        currentItem.content = `<p>${escapeHtml(contentStart)}</p>`;
+                    } else {
+                        currentItem.content = '';
+                    }
+
+                } else if (currentItem) {
+                    // Continue adding content to current item
+                    if (currentItem.content) {
+                        currentItem.content += `<p>${escapeHtml(trimmedLine)}</p>`;
+                    } else {
+                        currentItem.content = `<p>${escapeHtml(trimmedLine)}</p>`;
+                    }
+                } else {
+                    // Text before first numbered point - could be document header
+                    // We'll create a special item for it or ignore it
+                    // For now, we'll ignore pre-numbered text
+                }
+            });
+
+            if (currentItem) {
+                structure.push(currentItem);
+            }
+            
+            // Mark document as having table of contents if it has numbered points
+            if (structure.length > 0 && structure[0].type === 'пункт') {
+                // Store reference to structure for TOC generation
+                structure._hasTOC = true;
+            }
+            
+            return structure;
+        }
+        
+        // Helper to escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // === RENDERING ===
+
+        function render() {
+            renderDocuments();
+            renderSelected();
+            updateStats();
+            updatePreviewItems();
+            updateButtonStates();
+        }
+
+        function updateButtonStates() {
+            const hasSelection = selectedItems.size > 0;
+            DOMElements.downloadDocBtn.disabled = !hasSelection;
+            DOMElements.downloadTxtBtn.disabled = !hasSelection;
+            DOMElements.copyBtn.disabled = !hasSelection;
+        }
+
+        // Optimized Rendering (avoids scroll jumps)
+        function renderDocuments() {
+            DOMElements.documentList.innerHTML = '';
+                        
+            documents.forEach((doc, docIdx) => {
+                const docEl = document.createElement('div');
+                docEl.className = 'doc-item';
+                if (activeDocumentIndex === docIdx) {
+                    docEl.classList.add('active');
+                }
+                
+                const header = document.createElement('div');
+                header.className = 'doc-header';
+                header.innerHTML = `
+                    <div class="doc-toggle">${doc.expanded ? '▼' : '▶'}</div>
+                    <div class="doc-name">${doc.title || doc.name}</div>
+                    <button class="doc-copy-toc" data-idx="${docIdx}" title="Скопировать оглавление">📋</button>
+                    <div class="doc-remove" data-idx="${docIdx}" title="Удалить документ">✕</div>
+                `;
+                
+                header.addEventListener('click', (e) => {
+                    if (e.target.classList.contains('doc-remove')) {
+                        removeDocument(docIdx, doc.name);
+                        return;
+                    }
+                    
+                    if (e.target.classList.contains('doc-copy-toc')) {
+                        e.stopPropagation();
+                        copyTableOfContents(doc);
+                        return;
+                    }
+                    
+                    // Optimized Toggle expansion
+                    doc.expanded = !doc.expanded;
+                    const content = docEl.querySelector('.doc-content');
+                    if (content) {
+                        content.classList.toggle('visible');
+                        header.querySelector('.doc-toggle').textContent = doc.expanded ? '▼' : '▶';
+                    }
+                });
+                
+                const content = document.createElement('div');
+                content.className = 'doc-content';
+                if (doc.expanded) content.classList.add('visible');
+                
+                // Add Table of Contents for Plenum Resolutions (documents with numbered points)
+                const hasTOC = doc.structure.length > 0 && doc.structure[0].type === 'пункт' && doc.structure[0].number;
+                if (hasTOC) {
+                    const tocContainer = document.createElement('div');
+                    tocContainer.className = 'toc-container';
+                    tocContainer.innerHTML = '<div class="toc-title">Оглавление</div>';
+                    const tocList = document.createElement('ul');
+                    tocList.className = 'toc-list';
+                    
+                    doc.structure.forEach(item => {
+                        if (item.type === 'пункт' && item.number !== undefined) {
+                            const tocItem = document.createElement('li');
+                            tocItem.className = 'toc-item';
+                            tocItem.textContent = `${item.number}.`;
+                            tocItem.dataset.itemId = item.id;
+                            tocItem.addEventListener('click', (e) => {
+                                e.stopPropagation();
+                                // Find and scroll to the item
+                                const targetItem = findItemById(doc.structure, item.id);
+                                if (targetItem) {
+                                    // Toggle selection to highlight
+                                    if (!targetItem.selected) {
+                                        toggleSelection(targetItem, 'manual');
+                                        render();
+                                    }
+                                    // Scroll to the item - find the tree-row within the container
+                                    const itemContainer = document.querySelector(`.tree-item[data-item-id="${item.id}"]`);
+                                    if (itemContainer) {
+                                        const treeRow = itemContainer.querySelector('.tree-row');
+                                        if (treeRow) {
+                                            treeRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                            // Highlight briefly
+                                            treeRow.style.backgroundColor = '#ffff00';
+                                            setTimeout(() => {
+                                                treeRow.style.backgroundColor = '';
+                                            }, 1000);
+                                        }
+                                    }
+                                }
+                            });
+                            tocList.appendChild(tocItem);
+                        }
+                    });
+                    
+                    tocContainer.appendChild(tocList);
+                    content.appendChild(tocContainer);
+                }
+                
+                doc.structure.forEach(item => {
+                    content.appendChild(renderTreeItem(item, 0));
+                });
+                
+                docEl.appendChild(header);
+                docEl.appendChild(content);
+                DOMElements.documentList.appendChild(docEl);
+            });
+        }
+
+        function removeDocument(docIdx, docName) {
+             if (confirm(`Удалить документ "${docName}"?`)) {
+                log('info', `Удаление документа: ${docName}`);
+                
+                // Find all item IDs belonging to this document
+                const idsToRemove = new Set();
+                function collectIds(items) {
+                    items.forEach(item => {
+                        idsToRemove.add(item.id);
+                        if (item.children) collectIds(item.children);
+                    });
+                }
+                collectIds(documents[docIdx].structure);
+
+                // Remove from documents array
+                documents.splice(docIdx, 1);
+
+                // Remove corresponding selections
+                idsToRemove.forEach(id => selectedItems.delete(id));
+                
+                // Clean up settings related to this document
+                exportSettings.enabledDocuments = exportSettings.enabledDocuments.filter(name => name !== docName);
+
+                render();
+                renderFilters();
+                if (documents.length === 0) {
+                    DOMElements.searchBox.classList.remove('visible');
+                }
+            }
+        }
+
+        function renderTreeItem(item, level) {
+            const container = document.createElement('div');
+            container.className = 'tree-item';
+            container.dataset.level = level;
+            container.dataset.itemId = item.id; // Add item ID for navigation
+            
+            const row = document.createElement('div');
+            row.className = 'tree-row';
+            if (item.selected) row.classList.add('selected');
+            
+            const toggle = document.createElement('div');
+            toggle.className = 'tree-toggle';
+            const hasChildren = item.children && item.children.length > 0;
+
+            if (hasChildren) {
+                toggle.textContent = item.expanded ? '▼' : '▶';
+            } else {
+                toggle.classList.add('hidden');
+            }
+            
+            const checkbox = document.createElement('div');
+            checkbox.className = 'tree-checkbox';
+            
+            const label = document.createElement('div');
+            label.className = 'tree-label';
+            label.innerHTML = `<strong>${item.title}</strong>`;
+            
+            row.appendChild(toggle);
+            row.appendChild(checkbox);
+            row.appendChild(label);
+            
+                row.addEventListener('click', (e) => {
+                e.stopPropagation();
+                                
+                if (e.target === toggle && hasChildren) {
+                    item.expanded = !item.expanded;
+                    
+                    // Optimized update
+                    const childrenContainer = container.querySelector('.tree-children');
+                    if (childrenContainer) {
+                        childrenContainer.classList.toggle('visible');
+                        toggle.textContent = item.expanded ? '▼' : '▶';
+                    }
+                    return;
+                }
+                
+                // Set active document when clicking on item
+                const docIdx = documents.findIndex(d => d.name === item.docName);
+                if (docIdx !== -1) {
+                    activeDocumentIndex = docIdx;
+                    // Ensure document is expanded
+                    documents[docIdx].expanded = true;
+                }
+                
+                // Manual selection via click
+                toggleSelection(item, 'manual');
+                
+                // Optimized update for selection visuals
+                row.classList.toggle('selected');
+                
+                // Update panels that depend on selection state
+                renderDocuments(); // Re-render to update active state
+                renderSelected(); 
+                updateStats();
+                updatePreviewItems();
+                updateButtonStates();
+                                
+                // Show in preview
+                if (item.selected) {
+                    showPreview(item);
+                }
+            });
+            
+            container.appendChild(row);
+            
+            if (hasChildren) {
+                const childrenContainer = document.createElement('div');
+                childrenContainer.className = 'tree-children';
+                if (item.expanded) childrenContainer.classList.add('visible');
+                
+                item.children.forEach(child => {
+                    childrenContainer.appendChild(renderTreeItem(child, level + 1));
+                });
+                
+                container.appendChild(childrenContainer);
+            }
+            
+            return container;
+        }
+
+        // === SELECTION LOGIC ===
+
+        // Differentiated expansion behavior
+        function toggleSelection(item, source = 'manual') {
+            item.selected = !item.selected;
+            
+            if (item.selected) {
+                selectedItems.add(item.id);
+                
+                // Determine expansion state based on source
+                let desiredExpansion = true; // Default for manual click
+                if (source === 'search') {
+                    desiredExpansion = false; // Default for search (collapsed)
+                }
+
+                // Initialize expansion state if not set, using the desired default.
+                // We check if it's undefined specifically.
+                if (item.expandedInSelected === undefined) {
+                     item.expandedInSelected = desiredExpansion; 
+                }
+               
+                if (item.children) {
+                    // When selecting a parent, we select all children. 
+                    // We apply the parent's intended expansion state to the children too.
+                    selectAllChildren(item.children, item.expandedInSelected);
+                }
+                log('debug', `Выбран (${source}): ${item.title}. ExpandedInSelected: ${item.expandedInSelected}`);
+            } else {
+                selectedItems.delete(item.id);
+                if (item.children) {
+                    deselectAllChildren(item.children);
+                }
+                log('debug', `Снят выбор: ${item.title}`);
+            }
+        }
+
+        // Generalized selectAllChildren accepting expansion state
+        function selectAllChildren(children, expandedState = false) {
+            children.forEach(child => {
+                child.selected = true;
+                selectedItems.add(child.id);
+                // Apply the desired expansion state if not already set
+                if (child.expandedInSelected === undefined) {
+                    child.expandedInSelected = expandedState;
+                }
+                
+                if (child.children) {
+                    selectAllChildren(child.children, expandedState);
+                }
+            });
+        }
+
+        function deselectAllChildren(children) {
+             children.forEach(child => {
+                child.selected = false;
+                selectedItems.delete(child.id);
+                if (child.children) {
+                    deselectAllChildren(child.children);
+                }
+            });
+        }
+
+        // --- RENDERING SELECTED PANEL & EXPANSION CONTROLS ---
+
+        function renderSelected() {
+            DOMElements.selectedList.innerHTML = '';
+            
+            if (selectedItems.size === 0) {
+                DOMElements.selectedList.innerHTML = '<div style="text-align: center; padding: 20px; color: #999; font-size: 12px;">Ничего не выбрано</div>';
+                DOMElements.selectedControls.style.display = 'none';
+                return;
+            }
+            
+            DOMElements.selectedControls.style.display = 'flex';
+                        
+            // Render document filter
+            const filterContainer = document.getElementById('selectedDocFilter');
+            const filterList = document.getElementById('selectedDocFilterList');
+            if (documents.length > 0 && selectedItems.size > 0) {
+                filterContainer.style.display = 'block';
+                filterList.innerHTML = '';
+                
+                documents.forEach((doc, docIdx) => {
+                    const selectedInDoc = getSelectedRoot(doc.structure);
+                    if (selectedInDoc.length === 0) return;
+                    
+                    const isEnabled = exportSettings.enabledDocuments.length === 0 || 
+                                    exportSettings.enabledDocuments.includes(doc.name);
+                    
+                    const label = document.createElement('label');
+                    label.style.cssText = 'display: flex; align-items: center; padding: 6px; cursor: pointer; font-size: 12px;';
+                    label.innerHTML = `
+                        <input type="checkbox" class="selected-doc-filter-checkbox" data-doc-index="${docIdx}" ${isEnabled ? 'checked' : ''} style="margin-right: 8px;">
+                        <span>${doc.title || doc.name}</span>
+                    `;
+                    filterList.appendChild(label);
+                });
+            } else {
+                filterContainer.style.display = 'none';
+            }
+            
+            documents.forEach((doc, docIdx) => {
+                const selectedInDoc = getSelectedRoot(doc.structure);
+                
+                if (selectedInDoc.length === 0) return;
+                
+                const docEl = document.createElement('div');
+                docEl.className = 'selected-doc';
+                if (activeSelectedDocIndex === docIdx) {
+                    docEl.classList.add('active');
+                }
+                
+                // Handle document expansion state initialization if needed
+                if (doc.expandedInSelected === undefined) {
+                    doc.expandedInSelected = true; 
+                }
+
+                const header = document.createElement('div');
+                header.className = 'selected-doc-header';
+                header.innerHTML = `
+                    <div class="selected-doc-toggle">${doc.expandedInSelected ? '▼' : '▶'}</div>
+                    <div class="selected-doc-name">${doc.title || doc.name}</div>
+                    <div class="selected-doc-count">${countSelectedInDoc(doc.structure)}</div>
+                `;
+                
+                header.addEventListener('click', () => {
+                    activeSelectedDocIndex = docIdx;
+                    doc.expandedInSelected = !doc.expandedInSelected;
+                    // Optimized update
+                    header.querySelector('.selected-doc-toggle').textContent = doc.expandedInSelected ? '▼' : '▶';
+                    docEl.querySelector('.selected-doc-content').classList.toggle('visible');
+                    renderSelected(); // Re-render to update active state
+                });
+                
+                const content = document.createElement('div');
+                content.className = 'selected-doc-content';
+                if (doc.expandedInSelected) content.classList.add('visible');
+                
+                selectedInDoc.forEach(item => {
+                    content.appendChild(renderSelectedTreeItem(item));
+                });
+                
+                docEl.appendChild(header);
+                docEl.appendChild(content);
+                DOMElements.selectedList.appendChild(docEl);
+            });
+        }
+
+        function getSelectedRoot(items) {
+            const result = [];
+            items.forEach(item => {
+                if (item.selected) {
+                    // If selected, it's a root of a selected subtree.
+                    result.push(item);
+                } else if (item.children) {
+                    // If not selected, check its children recursively.
+                    result.push(...getSelectedRoot(item.children));
+                }
+            });
+            return result;
+        }
+
+        function countSelectedInDoc(items) {
+            let count = 0;
+            items.forEach(item => {
+                if (item.selected) count++;
+                if (item.children) count += countSelectedInDoc(item.children);
+            });
+            return count;
+        }
+
+        function renderSelectedTreeItem(item) {
+            const container = document.createElement('div');
+            container.className = 'selected-tree-item';
+            
+            const row = document.createElement('div');
+            row.className = 'selected-tree-row';
+            
+            const hasChildren = item.children && item.children.length > 0;
+            
+            const toggle = document.createElement('div');
+            toggle.className = 'selected-tree-toggle';
+            
+            // Determine expansion state. It should be initialized during selection.
+            const expanded = item.expandedInSelected === true;
+
+            if (hasChildren) {
+                toggle.textContent = expanded ? '▼' : '▶';
+            }
+            
+            const label = document.createElement('div');
+            label.className = 'selected-tree-label';
+            label.textContent = item.title;
+            
+            // Click on row to expand/show preview
+            row.addEventListener('click', (e) => {
+                e.stopPropagation();
+                
+                // If has children, toggle expand (Optimized)
+                if (hasChildren) {
+                    item.expandedInSelected = !item.expandedInSelected;
+                    
+                    toggle.textContent = item.expandedInSelected ? '▼' : '▶';
+                    const childrenContainer = container.querySelector('.selected-tree-children');
+                    if (childrenContainer) {
+                        childrenContainer.classList.toggle('visible');
+                    }
+                }
+                
+                // Show in preview
+                showPreview(item);
+            });
+            
+            const actions = document.createElement('div');
+            actions.className = 'selected-tree-actions';
+
+            // Add Export DOC button
+            const exportDocBtn = document.createElement('span');
+            exportDocBtn.className = 'selected-tree-btn export-doc';
+            exportDocBtn.textContent = 'DOC';
+            exportDocBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                exportSingleItem(item, 'doc');
+            });
+            actions.appendChild(exportDocBtn);
+
+            // Add Export TXT button
+            const exportTxtBtn = document.createElement('span');
+            exportTxtBtn.className = 'selected-tree-btn export-txt';
+            exportTxtBtn.textContent = 'TXT';
+            exportTxtBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                exportSingleItem(item, 'txt');
+            });
+            actions.appendChild(exportTxtBtn);
+            
+            // Remove button
+            const removeBtn = document.createElement('span');
+            removeBtn.className = 'selected-tree-btn remove';
+            removeBtn.textContent = '✕';
+            removeBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                toggleSelection(item, 'manual');
+                render(); // Full render needed here to update both panels correctly after deletion
+            });
+            actions.appendChild(removeBtn);
+            
+            row.appendChild(toggle);
+            row.appendChild(label);
+            row.appendChild(actions);
+            
+            container.appendChild(row);
+            
+            // Show children if expanded
+            if (hasChildren) {
+                 const childrenContainer = document.createElement('div');
+                childrenContainer.className = 'selected-tree-children';
+                if (expanded) childrenContainer.classList.add('visible');
+                
+                item.children.forEach(child => {
+                    childrenContainer.appendChild(renderSelectedTreeItem(child));
+                });
+                
+                container.appendChild(childrenContainer);
+            }
+            
+            return container;
+        }
+
+        // Expand/Collapse All Controls
+        function setExpansionStateSelected(shouldExpand) {
+            log('info', `${shouldExpand ? 'Развертывание' : 'Свертывание'} всех элементов в панели экспорта.`);
+            
+            function setExpansionRecursive(items) {
+                items.forEach(item => {
+                    // Apply the state if the item has children
+                    if (item.children && item.children.length > 0) {
+                        item.expandedInSelected = shouldExpand;
+                    }
+                    if (item.children) {
+                        setExpansionRecursive(item.children);
+                    }
+                });
+            }
+
+            documents.forEach(doc => {
+                // Also set the expansion state for the document container itself
+                doc.expandedInSelected = shouldExpand;
+                setExpansionRecursive(doc.structure);
+            });
+
+            renderSelected(); 
+        }
+
+        // === SMART SEARCH ===
+        
+        function performSearch() {
+             const query = DOMElements.searchInput.value.trim();
+            if (!query) return;
+            
+            log('info', `Умный поиск: "${query}"`);
+            
+            // Clear previous selections
+            clearSearch(false); // false = don't re-render yet
+            
+            const patterns = parseSmartQuery(query);
+            
+            if (patterns.length === 0) {
+                notify('Запрос не распознан', 'warning');
+                return;
+            }
+
+            let totalFound = 0;
+            documents.forEach((doc, idx) => {
+                // Check document filters (if they exist)
+                const checkbox = document.querySelector(`.doc-filter-checkbox[data-doc="${idx}"]`);
+                const isActive = !checkbox || checkbox.checked;
+
+                if (isActive) {
+                    const count = executeSmartSearch(doc.structure, patterns);
+                    totalFound += count;
+                }
+            });
+            
+            log('success', `Найдено и выбрано: ${totalFound} элементов`);
+            notify(`Найдено: ${totalFound}`);
+            
+            render();
+        }
+
+        // (parseSmartQuery implementation - robust version)
+        function parseSmartQuery(query) {
+            const patterns = [];
+            const groups = query.split(';').map(s => s.trim());
+            
+            groups.forEach((group) => {
+                if (!group) return;
+                
+                // Check for exclusions
+                let mainPart = group;
+                let exclusions = [];
+                
+                if (group.match(/(кроме|исключая|без)\s+/i)) {
+                    const parts = group.split(/(кроме|исключая|без)\s+/i);
+                    mainPart = parts[0].trim();
+                    if (parts[2]) {
+                        exclusions = parts[2].split(',').map(s => s.trim());
+                    }
+                }
+                
+                // Detect context type
+                let currentType = null;
+                let cleanGroup = mainPart;
+                
+                if (mainPart.match(/^(глава|Г)\s+/i)) {
+                    currentType = 'глава';
+                    cleanGroup = mainPart.replace(/^(глава|Г)\s+/i, '');
+                } else if (mainPart.match(/^(статья|ст|С)\s+/i)) {
+                    currentType = 'статья';
+                    cleanGroup = mainPart.replace(/^(статья|ст|С)\s+/i, '');
+                } 
+                
+                // Parse individual parts
+                const parts = cleanGroup.split(',').map(s => s.trim());
+                
+                parts.forEach(part => {
+                    if (!part) return;
+                    
+                    // --- Range Detection ---
+                    const rangeMatch = part.match(/^([\d.]+)\s*-\s*([\d.]+)$/);
+
+                    if (rangeMatch) {
+                        const start = rangeMatch[1];
+                        const end = rangeMatch[2];
+
+                        // Default to 'статья' if numeric and no context.
+                        let type = currentType || 'статья';
+                        
+                        // Handle simple integer ranges
+                        if (start.match(/^\d+$/) && end.match(/^\d+$/)) {
+                            const startNum = parseInt(start);
+                            const endNum = parseInt(end);
+                            
+                            for (let i = startNum; i <= endNum; i++) {
+                                const strNum = i.toString();
+                                if (!isExcluded(strNum, exclusions, type)) {
+                                    patterns.push({ type, value: strNum });
+                                }
+                            }
+                        }
+                    } 
+                    // --- Single Item Detection ---
+                    else {
+                        let type = null;
+                        let value = part;
+
+                        // 1. Inline Prefix Detection
+                        if (part.match(/^Г([\d.]+)/i)) {
+                            type = 'глава';
+                            value = part.match(/^Г([\d.]+)/i)[1];
+                        } else if (part.match(/^(С|ст)([\d.]+)/i)) {
+                            type = 'статья';
+                            value = part.match(/^(?:С|ст)([\d.]+)/i)[1];
+                        }
+                        
+                        // 2. Context Application
+                        if (!type) {
+                            if (part.match(/^\d+(\.\d+)*$/)) {
+                                type = currentType || 'статья';
+                            } else {
+                                type = currentType;
+                            }
+                        }
+                        
+                        if (type && value) {
+                            if (!isExcluded(value, exclusions, type)) {
+                                patterns.push({ type, value });
+                            }
+                        }
+                    }
+                });
+            });
+            
+            return patterns;
+        }
+
+        function isExcluded(value, exclusions, type) {
+             if (exclusions.includes(value)) return true;
+            const prefixMap = {'статья': ['С', 'ст'], 'глава': ['Г']};
+            const prefixes = prefixMap[type] || [];
+            for (const prefix of prefixes) {
+                if (exclusions.includes(prefix + value)) return true;
+            }
+            return false;
+        }
+
+
+        // Smart Search execution logic
+        function executeSmartSearch(items, patterns) {
+            let count = 0;
+            
+            items.forEach(item => {
+                const titleLower = item.title.toLowerCase();
+                let itemMatched = false;
+
+                patterns.forEach(p => {
+                    if (itemMatched) return;
+                    let matches = false;
+                    
+                    if (p.type === 'глава' && item.type === 'глава') {
+                        const escapedValue = p.value.replace(/\./g, '\\.');
+                        const regex = new RegExp(`глава\\s+(${escapedValue})\\b`, 'i');
+                        if (titleLower.match(regex)) matches = true;
+                    }
+                    else if (p.type === 'статья') {
+                        if (item.type === 'статья') {
+                            const escapedValue = p.value.replace(/\./g, '\\.');
+                            // Ensure exact number match
+                            const regex = new RegExp(`(?:статья|ст\\.)\\s+(${escapedValue})(?:\\D|$)`, 'i');
+                            const match = titleLower.match(regex);
+                            if (match && match[1] === p.value) matches = true;
+                        } else if (item.type === 'пункт' && item.number === p.value) {
+                            matches = true;
+                        }
+                    }
+
+                    if (matches) {
+                        // Use toggleSelection with source='search' to ensure collapsed state
+                        if (!item.selected) {
+                            toggleSelection(item, 'search');
+                        }
+                        count++;
+                        itemMatched = true;
+                        item.expanded = true; // Expand in the main document view
+                    }
+                });
+                
+                // Recurse into children
+                if (item.children) {
+                    const childCount = executeSmartSearch(item.children, patterns);
+                    count += childCount;
+                    if (childCount > 0) {
+                        item.expanded = true;
+                    }
+                }
+            });
+            
+            return count;
+        }
+
+        function clearSearch(shouldRender = true) {
+            DOMElements.searchInput.value = '';
+            documents.forEach(doc => clearSelections(doc.structure));
+            log('info', 'Поиск и выбор очищены');
+            if (shouldRender) render();
+        }
+
+        function clearSelections(items) {
+             items.forEach(item => {
+                if (item.selected) {
+                    item.selected = false;
+                    selectedItems.delete(item.id);
+                }
+                // Reset expansion state on clear
+                item.expandedInSelected = undefined; 
+                if (item.children) {
+                    clearSelections(item.children);
+                }
+            });
+        }
+        
+        // === FILTERS ===
+        
+        function renderFilters() {
+            if (!DOMElements.docFilters) return;
+
+            if (documents.length <= 1) {
+                DOMElements.docFilters.classList.remove('visible');
+                return;
+            }
+            
+            DOMElements.docFilters.classList.add('visible');
+            DOMElements.docFilters.innerHTML = `
+                <div class="filter-header">
+                    <div class="filter-title">Применить поиск к документам:</div>
+                    <div class="filter-actions">
+                        <button class="filter-btn" id="filterAll">Все</button>
+                        <button class="filter-btn" id="filterNone">Ни одного</button>
+                    </div>
+                </div>
+            `;
+            
+            // Checkboxes
+            const filterList = document.createElement('div');
+            documents.forEach((doc, idx) => {
+                const label = document.createElement('label');
+                label.className = 'filter-item';
+                label.innerHTML = `
+                    <input type="checkbox" checked data-doc="${idx}" class="doc-filter-checkbox">
+                    ${doc.title || doc.name}
+                `;
+                filterList.appendChild(label);
+            });
+            DOMElements.docFilters.appendChild(filterList);
+            
+            // Need to re-attach listeners because we overwrote innerHTML
+            document.getElementById('filterAll').addEventListener('click', () => {
+                document.querySelectorAll('.doc-filter-checkbox').forEach(cb => cb.checked = true);
+            });
+            
+            document.getElementById('filterNone').addEventListener('click', () => {
+                document.querySelectorAll('.doc-filter-checkbox').forEach(cb => cb.checked = false);
+            });
+        }
+
+        // === EXPORT LOGIC & MODAL ===
+
+        // (Helper functions: collectItemWithChildren, getHeaderTag, htmlToText)
+        function collectItemWithChildren(item) {
+            const content = [];
+            const headerTag = getHeaderTag(item.type);
+            content.push(`<${headerTag}>${item.title}</${headerTag}>`);
+            
+            if (item.content) {
+                content.push(item.content);
+            }
+            
+            if (item.children && item.children.length > 0) {
+                item.children.forEach(child => {
+                    content.push(...collectItemWithChildren(child));
+                });
+            }
+            
+            return content;
+        }
+
+        function getHeaderTag(type) {
+            switch (type) {
+                case 'раздел': return 'h1';
+                case 'глава': return 'h2';
+                case 'статья': return 'h3';
+                case 'пункт': return 'h4';
+                default: return 'h4';
+            }
+        }
+
+        function htmlToText(htmlArray) {
+             return htmlArray.map(c => {
+                const div = document.createElement('div');
+                div.innerHTML = c;
+                // Use innerText for better handling of complex HTML/CSS spacing than textContent
+                const text = div.innerText || div.textContent;
+                return text.trim().replace(/\u00A0/g, ' '); // Replace non-breaking spaces with regular spaces
+            }).join('\n\n');
+        }
+
+
+        // Show Granular Export Modal
+        function showExportModal(format) {
+            currentExportFormat = format;
+            log('info', `Открытие модального окна экспорта для формата: ${format}`);
+
+            const titleMap = {
+                'doc': 'Экспорт в DOC',
+                'txt': 'Экспорт в TXT',
+                'copy': 'Копирование в буфер обмена'
+            };
+            DOMElements.exportModalTitle.textContent = titleMap[format] || 'Экспорт';
+
+            // Determine enabled documents based on settings
+            // If enabledDocuments is empty, ALL documents are enabled (default behavior)
+            const enabledDocs = exportSettings.enabledDocuments.length > 0 
+                ? new Set(exportSettings.enabledDocuments) 
+                : null;
+
+            DOMElements.exportOptions.innerHTML = '';
+            let itemCount = 0;
+            let docCount = 0;
+
+            documents.forEach(doc => {
+                // Check if document is enabled (if filter is set)
+                if (enabledDocs && !enabledDocs.has(doc.name)) {
+                    return;
+                }
+
+                // We only list the ROOT selected items in the granular export modal for clarity
+                const selectedRoots = getSelectedRoot(doc.structure);
+                
+                if (selectedRoots.length > 0) {
+                    docCount++;
+                    
+                    // Add document header for grouping
+                    const docHeader = document.createElement('div');
+                    docHeader.style.cssText = 'padding: 12px; background: #f5f5f5; border-bottom: 2px solid #ccc; font-weight: 600; font-size: 14px; margin-top: 8px;';
+                    docHeader.textContent = doc.title || doc.name;
+                    DOMElements.exportOptions.appendChild(docHeader);
+                    
+                    // Add "Select all for this document" button
+                    const docActions = document.createElement('div');
+                    docActions.style.cssText = 'padding: 4px 12px; background: #fafafa; border-bottom: 1px solid #ddd; display: flex; gap: 8px;';
+                    docActions.innerHTML = `
+                        <button class="btn btn-secondary btn-tiny" data-doc-name="${doc.name}" style="font-size: 10px;">Выбрать все</button>
+                        <button class="btn btn-secondary btn-tiny" data-doc-name="${doc.name}" style="font-size: 10px;">Снять все</button>
+                    `;
+                    docActions.querySelectorAll('button').forEach(btn => {
+                        btn.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            const docName = btn.dataset.docName;
+                            const isSelect = btn.textContent.includes('Выбрать');
+                            document.querySelectorAll(`[data-doc-name="${docName}"] input[type="checkbox"]`).forEach(cb => {
+                                cb.checked = isSelect;
+                            });
+                        });
+                    });
+                    DOMElements.exportOptions.appendChild(docActions);
+                }
+                
+                selectedRoots.forEach(item => {
+                    itemCount++;
+                    const itemEl = document.createElement('label');
+                    itemEl.className = 'export-list-item';
+                    itemEl.setAttribute('data-doc-name', doc.name);
+                    itemEl.innerHTML = `
+                        <input type="checkbox" checked data-item-id="${item.id}">
+                        <div class="export-item-label">
+                            <div>${item.title}</div>
+                            <div class="export-item-doc">${doc.title || doc.name}</div>
+                        </div>
+                    `;
+                    DOMElements.exportOptions.appendChild(itemEl);
+                });
+            });
+
+            if (itemCount === 0) {
+                const message = enabledDocs 
+                    ? 'Нет выбранных элементов в документах, разрешенных настройками.' 
+                    : 'Нет выбранных элементов для экспорта.';
+                notify(message, 'warning');
+                return;
+            }
+
+            log('info', `Экспорт: ${itemCount} элементов из ${docCount} документов`);
+            DOMElements.exportModal.classList.add('visible');
+        }
+
+        function toggleExportCheckboxes(checked) {
+            document.querySelectorAll('#exportOptions input[type="checkbox"]').forEach(cb => {
+                cb.checked = checked;
+            });
+        }
+
+        // Confirm Export from Modal
+        function confirmExport() {
+            const checkboxes = document.querySelectorAll('#exportOptions input[type="checkbox"]:checked');
+            const itemsToExportIds = Array.from(checkboxes).map(cb => cb.dataset.itemId);
+
+            if (itemsToExportIds.length === 0) {
+                notify('Выберите хотя бы один элемент для экспорта.', 'warning');
+                return;
+            }
+
+            log('info', `Подтвержден экспорт ${itemsToExportIds.length} элементов в формате ${currentExportFormat}.`);
+            
+            // Generate content based on selected IDs
+            const content = collectSpecificItemsByIds(itemsToExportIds);
+            
+            const fileName = "Выгрузка_статей";
+
+            if (currentExportFormat === 'doc') {
+                const html = `<html><head><meta charset="UTF-8"></head><body>${content.join('\n')}</body></html>`;
+                downloadFile(html, fileName + '.doc', 'application/msword');
+            } else if (currentExportFormat === 'txt') {
+                const text = htmlToText(content);
+                downloadFile(text, fileName + '.txt', 'text/plain');
+            } else if (currentExportFormat === 'copy') {
+                const text = htmlToText(content);
+                navigator.clipboard.writeText(text).then(() => {
+                    notify('Скопировано в буфер обмена');
+                }).catch(err => {
+                    log('error', 'Ошибка копирования', err);
+                    notify('Ошибка копирования', 'error');
+                });
+            }
+            
+            if (currentExportFormat !== 'copy') {
+                notify(`Скачано: ${fileName}.${currentExportFormat}`);
+            }
+            DOMElements.exportModal.classList.remove('visible');
+        }
+
+        // Helper to collect specific items maintaining document structure
+        function collectSpecificItemsByIds(itemIdsSet) {
+            const content = [];
+            const ids = new Set(itemIdsSet);
+
+            documents.forEach(doc => {
+                const docContent = [];
+                
+                // We traverse the structure to find the items matching the IDs
+                function findAndCollect(items) {
+                    items.forEach(item => {
+                        if (ids.has(item.id)) {
+                            // Found a match (it must be a root selected item), collect it and all its children
+                            docContent.push(...collectItemWithChildren(item));
+                        } else if (item.children) {
+                            // If not selected itself, check children
+                            findAndCollect(item.children);
+                        }
+                    });
+                }
+                
+                findAndCollect(doc.structure);
+
+                if (docContent.length > 0) {
+                    if (exportSettings.includeDocTitles && (doc.title || doc.name)) {
+                        content.push(`<h1 style="text-align: center; margin-top: 30px; margin-bottom: 20px;">${doc.title || doc.name}</h1>`);
+                    }
+                    content.push(...docContent);
+                }
+            });
+            return content;
+        }
+
+        function exportSingleItem(item, format) {
+             log('info', `Экспорт отдельного элемента: ${item.title} в ${format}`);
+            
+            const content = collectItemWithChildren(item);
+            
+            const doc = documents.find(d => d.name === item.docName);
+            const docTitle = doc ? (doc.title || doc.name) : null;
+
+            const baseName = item.title.replace(/[^a-zа-яё0-9]/gi, '_').substring(0, 50);
+            const fileName = `${baseName}.${format}`;
+
+            let finalContent = content;
+            if (exportSettings.includeDocTitles && docTitle) {
+                 finalContent = [`<h1 style="text-align: center; margin-bottom: 20px;">${docTitle}</h1>`, ...content];
+            }
+
+            if (format === 'doc') {
+                const html = `<html><head><meta charset="UTF-8"></head><body>${finalContent.join('\n')}</body></html>`;
+                downloadFile(html, fileName, 'application/msword');
+            } else if (format === 'txt') {
+                const text = htmlToText(finalContent);
+                downloadFile(text, fileName, 'text/plain');
+            }
+
+            notify(`Скачано: ${fileName}`);
+        }
+        
+        function downloadAll() {
+             const content = [];
+            
+            documents.forEach(doc => {
+                // Add document title
+                 content.push(`<h1 style="text-align: center; margin-top: 40px;">${doc.title || doc.name}</h1>`);
+                
+                // Collect all items from the document structure
+                doc.structure.forEach(item => {
+                    content.push(...collectItemWithChildren(item));
+                });
+            });
+
+            if (content.length === 0) {
+                notify('Нет документов для экспорта', 'error');
+                return;
+            }
+            
+            const fileName = 'Все_документы_целиком';
+            
+            const html = `<html><head><meta charset="UTF-8"></head><body>${content.join('\n')}</body></html>`;
+            downloadFile(html, fileName + '.doc', 'application/msword');
+            
+            notify('Скачано всё');
+        }
+
+        // === STATS & DETAILS ===
+
+        function updateStats() {
+            DOMElements.statDocs.textContent = documents.length;
+            DOMElements.statSelected.textContent = selectedItems.size;
+
+            if (selectedItems.size === 0) {
+                DOMElements.statsDetails.style.display = 'none';
+                return;
+            }
+
+            // Analyze breakdown (using getSelectedRoot for cleaner summary)
+            const breakdown = {
+                'раздел': [],
+                'глава': [],
+                'статья': [],
+                'пункт': [],
+                'другое': []
+            };
+
+            documents.forEach(doc => {
+                const selectedRoots = getSelectedRoot(doc.structure);
+                selectedRoots.forEach(item => {
+                    if (breakdown[item.type]) {
+                        // Extract just the number/identifier for cleaner display
+                        let displayTitle = item.title;
+                        if (item.type === 'статья' || item.type === 'пункт') {
+                            // Extract number from "Статья 123" or "Пункт 1."
+                            const numMatch = item.title.match(/(\d+)/);
+                            if (numMatch) {
+                                displayTitle = numMatch[1];
+                            }
+                        } else if (item.type === 'глава') {
+                            // Extract number from "Глава 5"
+                            const numMatch = item.title.match(/(\d+)/);
+                            if (numMatch) {
+                                displayTitle = numMatch[1];
+                            }
+                        }
+                        breakdown[item.type].push(displayTitle);
+                    } else {
+                        breakdown['другое'].push(item.title);
+                    }
+                });
+            });
+
+            DOMElements.statsBreakdown.innerHTML = '';
+            
+            Object.keys(breakdown).forEach(type => {
+                const items = breakdown[type];
+                if (items.length > 0) {
+                    const line = document.createElement('div');
+                    line.className = 'stats-line';
+                    
+                    const typeLabel = type.charAt(0).toUpperCase() + type.slice(1) + (type === 'статья' || type === 'пункт' ? '' : 'ы');
+
+                    // Sort numerically if possible
+                    const sortedItems = items.sort((a, b) => {
+                        const numA = parseInt(a);
+                        const numB = parseInt(b);
+                        if (!isNaN(numA) && !isNaN(numB)) {
+                            return numA - numB;
+                        }
+                        return a.localeCompare(b);
+                    });
+                    const summary = sortedItems.join(', ');
+
+                    line.innerHTML = `
+                        <div class="stats-type">${typeLabel} (${items.length}):</div>
+                        <div class="stats-items" title="${summary}">${summary}</div>
+                    `;
+                    DOMElements.statsBreakdown.appendChild(line);
+                }
+            });
+
+            DOMElements.statsDetails.style.display = 'block';
+        }
+
+        // === PREVIEW PANEL ===
+        
+        function updatePreviewItems() {
+             previewItems = [];
+            documents.forEach(doc => {
+                collectPreviewItems(doc.structure);
+            });
+            
+            // Reset index if current item is no longer selected or list changed significantly
+            if (currentPreviewIndex >= 0) {
+                const currentItem = previewItems[currentPreviewIndex];
+                 if (!currentItem || !selectedItems.has(currentItem.id)) {
+                     currentPreviewIndex = -1;
+                     DOMElements.previewContent.innerHTML = '<div class="preview-empty">Выберите элемент для предпросмотра</div>';
+                 }
+            }
+
+            log('debug', `Обновлен список для предпросмотра: ${previewItems.length} элементов`);
+            updatePreviewNav();
+        }
+
+        function collectPreviewItems(items) {
+            items.forEach(item => {
+                if (item.selected) {
+                    previewItems.push(item);
+                }
+                // Continue recursion because the previewItems list should contain ALL selected items, not just roots.
+                if (item.children) {
+                    collectPreviewItems(item.children);
+                }
+            });
+        }
+
+        function showPreview(item) {
+             if (!item) {
+                DOMElements.previewContent.innerHTML = '<div class="preview-empty">Выберите элемент для предпросмотра</div>';
+                updatePreviewNav();
+                return;
+            }
+            
+            // Update index
+            const newIndex = previewItems.findIndex(p => p.id === item.id);
+            if (newIndex !== -1) {
+                currentPreviewIndex = newIndex;
+            }
+                        
+            // Build content for the specific item clicked
+            const headerTag = getHeaderTag(item.type);
+            let fullHTML = `<${headerTag}>${item.title}</${headerTag}>`;
+            
+            if (item.content) {
+                fullHTML += item.content;
+            }
+            
+            // If the item itself is selected, its children are implicitly included in the preview context.
+            if (item.selected && item.children && item.children.length > 0) {
+                fullHTML += buildChildrenHTML(item.children);
+            }
+            
+            DOMElements.previewContent.innerHTML = fullHTML;
+            updatePreviewNav();
+            
+            log('debug', `Показан предпросмотр: ${item.title}`);
+        }
+
+        function buildChildrenHTML(children) {
+             let html = '';
+            children.forEach(child => {
+                const headerTag = getHeaderTag(child.type);
+                html += `<${headerTag}>${child.title}</${headerTag}>`;
+                
+                if (child.content) {
+                    html += child.content;
+                }
+                
+                if (child.children && child.children.length > 0) {
+                    html += buildChildrenHTML(child.children);
+                }
+            });
+            return html;
+        }
+
+        function navigatePreview(direction) {
+            if (previewItems.length === 0) return;
+            
+            currentPreviewIndex += direction;
+            if (currentPreviewIndex < 0) currentPreviewIndex = previewItems.length - 1;
+            if (currentPreviewIndex >= previewItems.length) currentPreviewIndex = 0;
+            
+            showPreview(previewItems[currentPreviewIndex]);
+        }
+
+        function updatePreviewNav() {
+            const hasItems = previewItems.length > 0 && currentPreviewIndex >= 0;
+            DOMElements.prevItemBtn.disabled = !hasItems;
+            DOMElements.nextItemBtn.disabled = !hasItems;
+            DOMElements.copyPreviewBtn.disabled = !hasItems;
+            DOMElements.downloadPreviewBtn.disabled = !hasItems;
+        }
+
+        function copyPreview() {
+             // Use innerText to get rendered text (respecting &nbsp; if they were used)
+             const content = DOMElements.previewContent.innerText;
+            if (content && content !== 'Выберите элемент для предпросмотра') {
+                navigator.clipboard.writeText(content).then(() => {
+                    notify('Предпросмотр скопирован');
+                    log('success', 'Скопирован текст из предпросмотра');
+                }).catch(err => {
+                    log('error', 'Ошибка копирования предпросмотра', err);
+                    notify('Ошибка копирования', 'error');
+                });
+            }
+        }
+
+        function downloadPreview() {
+             if (currentPreviewIndex >= 0 && previewItems[currentPreviewIndex]) {
+                const item = previewItems[currentPreviewIndex];
+                exportSingleItem(item, 'doc');
+            }
+        }
+
+        function togglePreview() {
+            previewVisible = !previewVisible;
+            if (previewVisible) {
+                DOMElements.mainGrid.classList.remove('no-preview');
+                DOMElements.previewPanel.style.display = 'flex';
+                log('info', 'Предпросмотр включен');
+            } else {
+                DOMElements.mainGrid.classList.add('no-preview');
+                DOMElements.previewPanel.style.display = 'none';
+                log('info', 'Предпросмотр выключен');
+            }
+            // Save preference if auto-save is enabled and storage is accessible
+            if (exportSettings.autoSave) {
+                try {
+                    localStorage.setItem('previewVisible', previewVisible);
+                } catch (e) {
+                     log('warning', 'Не удалось сохранить настройки предпросмотра в LocalStorage.');
+                }
+            }
+        }
+
+        // === SETTINGS & STATE MANAGEMENT ===
+
+        function loadSettings() {
+            try {
+                const savedSettings = localStorage.getItem('exportSettings');
+                if (savedSettings) {
+                    const loaded = JSON.parse(savedSettings);
+                    // Merge loaded settings, ensuring defaults if keys are missing
+                    exportSettings = { ...exportSettings, ...loaded };
+                }
+                
+                // Load preview visibility only if autoSave is enabled (or if it was previously saved)
+                if (exportSettings.autoSave) {
+                    const savedPreviewVisible = localStorage.getItem('previewVisible');
+                    if (savedPreviewVisible === 'false' && previewVisible) {
+                        togglePreview(); // Start hidden if preference saved
+                    }
+                }
+                
+                // Update console visibility based on loaded settings
+                updateConsoleVisibility();
+            } catch (e) {
+                log('warning', 'Не удалось загрузить настройки из LocalStorage: ' + e.message);
+            }
+        }
+        
+        function openSettingsModal() {
+            // Populate document filters
+            const filtersContainer = document.getElementById('exportDocumentFilters');
+            filtersContainer.innerHTML = '';
+            
+            if (documents.length === 0) {
+                filtersContainer.innerHTML = '<div style="color: #999; font-size: 12px; padding: 8px;">Нет загруженных документов</div>';
+            } else {
+                // Add "Select All" / "Deselect All" buttons
+                const headerActions = document.createElement('div');
+                headerActions.style.cssText = 'display: flex; gap: 8px; margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid #ddd;';
+                headerActions.innerHTML = `
+                    <button class="btn btn-secondary btn-small" id="settingsSelectAll" style="font-size: 11px;">Выбрать все</button>
+                    <button class="btn btn-secondary btn-small" id="settingsDeselectAll" style="font-size: 11px;">Снять все</button>
+                `;
+                filtersContainer.appendChild(headerActions);
+                
+                // Determine if all documents should be enabled by default
+                // If enabledDocuments is empty, all are enabled (default)
+                const allEnabledByDefault = exportSettings.enabledDocuments.length === 0;
+                
+                documents.forEach((doc, index) => {
+                    const isEnabled = allEnabledByDefault || 
+                                    exportSettings.enabledDocuments.includes(doc.name);
+                    
+                    const checkbox = document.createElement('label');
+                    checkbox.style.cssText = 'display: flex; align-items: center; padding: 6px; cursor: pointer; font-size: 12px;';
+                    checkbox.innerHTML = `
+                        <input type="checkbox" data-doc-index="${index}" class="settings-doc-checkbox" ${isEnabled ? 'checked' : ''} style="margin-right: 8px;">
+                        <span>${doc.title || doc.name}</span>
+                    `;
+                    filtersContainer.appendChild(checkbox);
+                });
+                
+                // Add event listeners for select all/deselect all
+                document.getElementById('settingsSelectAll').addEventListener('click', () => {
+                    document.querySelectorAll('.settings-doc-checkbox').forEach(cb => cb.checked = true);
+                });
+                document.getElementById('settingsDeselectAll').addEventListener('click', () => {
+                    document.querySelectorAll('.settings-doc-checkbox').forEach(cb => cb.checked = false);
+                });
+            }
+            
+            document.getElementById('includeDocTitles').checked = exportSettings.includeDocTitles;
+            document.getElementById('autoSaveSettings').checked = exportSettings.autoSave;
+            document.getElementById('showDebugConsole').checked = exportSettings.showDebugConsole || false;
+            
+            // Update console visibility based on setting
+            updateConsoleVisibility();
+
+            DOMElements.settingsModal.classList.add('visible');
+            log('info', 'Открыты настройки экспорта');
+        }
+        
+        function updateExportSettingsFromFilter() {
+            const checkboxes = document.querySelectorAll('.selected-doc-filter-checkbox');
+            exportSettings.enabledDocuments = [];
+            checkboxes.forEach(cb => {
+                if (cb.checked) {
+                    const index = parseInt(cb.dataset.docIndex);
+                    if (documents[index]) {
+                        exportSettings.enabledDocuments.push(documents[index].name);
+                    }
+                }
+            });
+            
+            // If all documents are selected, clear the array to use default behavior
+            if (exportSettings.enabledDocuments.length === documents.length) {
+                exportSettings.enabledDocuments = [];
+            }
+            
+            // Save if auto-save is enabled
+            if (exportSettings.autoSave) {
+                try {
+                    localStorage.setItem('exportSettings', JSON.stringify(exportSettings));
+                } catch (e) {
+                    log('warning', 'Не удалось сохранить настройки фильтра');
+                }
+            }
+        }
+        
+        function updateConsoleVisibility() {
+            const consoleBtn = document.getElementById('showConsoleBtn');
+            if (exportSettings.showDebugConsole) {
+                // Show console button if enabled
+                if (consoleBtn) {
+                    consoleBtn.style.display = 'flex';
+                }
+                // Add event listener if not already added
+                if (consoleBtn && !consoleBtn.hasAttribute('data-listener-added')) {
+                    consoleBtn.addEventListener('click', toggleConsole);
+                    consoleBtn.setAttribute('data-listener-added', 'true');
+                }
+            } else {
+                // Hide console button and close console if open
+                if (consoleBtn) {
+                    consoleBtn.style.display = 'none';
+                }
+                if (DOMElements.consoleWindow) {
+                    DOMElements.consoleWindow.classList.remove('visible');
+                }
+            }
+        }
+
+        function saveSettings() {
+             // Save settings
+            exportSettings.includeDocTitles = document.getElementById('includeDocTitles').checked;
+            const newAutoSave = document.getElementById('autoSaveSettings').checked;
+            exportSettings.showDebugConsole = document.getElementById('showDebugConsole').checked;
+
+            // Get enabled documents
+            const checkboxes = document.querySelectorAll('#exportDocumentFilters .settings-doc-checkbox');
+            exportSettings.enabledDocuments = [];
+            checkboxes.forEach(cb => {
+                if (cb.checked) {
+                    const index = parseInt(cb.dataset.docIndex);
+                    if (documents[index]) {
+                        exportSettings.enabledDocuments.push(documents[index].name);
+                    }
+                }
+            });
+            
+            // If all documents are selected, clear the array to use default behavior (all enabled)
+            if (exportSettings.enabledDocuments.length === documents.length) {
+                exportSettings.enabledDocuments = [];
+                log('info', 'Все документы включены, используется режим по умолчанию');
+            }
+            
+            // Handle saving to localStorage
+            try {
+                if (newAutoSave) {
+                    localStorage.setItem('exportSettings', JSON.stringify(exportSettings));
+                    localStorage.setItem('previewVisible', previewVisible);
+                    log('success', 'Настройки сохранены в localStorage');
+                } else if (exportSettings.autoSave && !newAutoSave) {
+                    // If turning off auto-save, clear storage
+                    localStorage.removeItem('exportSettings');
+                    localStorage.removeItem('previewVisible');
+                    log('info', 'Автосохранение отключено, настройки удалены из localStorage');
+                }
+            } catch (e) {
+                 log('error', 'Ошибка при работе с LocalStorage: ' + e.message);
+            }
+
+            exportSettings.autoSave = newAutoSave;
+            
+            // Update console visibility
+            updateConsoleVisibility();
+            
+            DOMElements.settingsModal.classList.remove('visible');
+            notify('Настройки сохранены');
+        }
+
+        // === CONSOLE UTILS ===
+
+        function toggleConsole() {
+            DOMElements.consoleWindow.classList.toggle('visible');
+             if (DOMElements.consoleWindow.classList.contains('visible')) {
+                DOMElements.consoleContent.scrollTop = DOMElements.consoleContent.scrollHeight;
+            }
+        }
+
+        function copyLogs() {
+            const logText = logs.map(l => `${l.time} [${l.level.toUpperCase()}] ${l.msg}`).join('\n');
+            navigator.clipboard.writeText(logText).then(() => {
+                notify('Логи скопированы');
+            }).catch(err => {
+                log('error', 'Ошибка копирования логов', err);
+                notify('Ошибка копирования логов', 'error');
+            });
+        }
+
+        function downloadLogs() {
+             const logText = logs.map(l => `${l.time} [${l.level.toUpperCase()}] ${l.msg}`).join('\n');
+             downloadFile(logText, 'application_logs.txt', 'text/plain');
+        }
+
+        // === MISC UTILS ===
+
+        function clearAll() {
+             if (confirm('Очистить все загруженные документы и выбранные элементы?')) {
+                documents = [];
+                selectedItems.clear();
+                previewItems = [];
+                currentPreviewIndex = -1;
+                exportSettings.enabledDocuments = [];
+                render();
+                renderFilters();
+                DOMElements.searchBox.classList.remove('visible');
+                DOMElements.previewContent.innerHTML = '<div class="preview-empty">Выберите элемент для предпросмотра</div>';
+                notify('Очищено');
+                log('info', 'Приложение очищено пользователем.');
+            }
+        }
+
+        function copyTableOfContents(doc) {
+            log('info', `Копирование оглавления для: ${doc.name}`);
+            let toc = `${doc.title || doc.name}\n\n`;
+            
+            function buildTOC(items, indent = '') {
+                items.forEach(item => {
+                    // For numbered points, show just the number
+                    if (item.type === 'пункт' && item.number !== undefined) {
+                        toc += `${indent}${item.number}.\n`;
+                    } else {
+                        toc += `${indent}- ${item.title}\n`;
+                    }
+                    if (item.children && item.children.length > 0) {
+                        buildTOC(item.children, indent + '  ');
+                    }
+                });
+            }
+            
+            buildTOC(doc.structure);
+            
+            navigator.clipboard.writeText(toc).then(() => {
+                notify('Оглавление скопировано');
+            }).catch(err => {
+                log('error', 'Не удалось скопировать оглавление', err);
+                notify('Ошибка копирования', 'error');
+            });
+        }
+        
+        // Helper to find item by ID in structure
+        function findItemById(items, id) {
+            for (const item of items) {
+                if (item.id === id) return item;
+                if (item.children) {
+                    const found = findItemById(item.children, id);
+                    if (found) return found;
+                }
+            }
+            return null;
+        }
+
+
+        // Start the application
+        document.addEventListener('DOMContentLoaded', initializeApp);
+    </script>
+</body>
+</html>
